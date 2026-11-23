@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Week 12 Homework — Shopping Cart</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.6 system-ui, sans-serif; color: #1e293b; background: #f4f7fb; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: 40px 20px; background: radial-gradient(ellipse at 18% 0%, #dbeafe, transparent 38rem), #f4f7fb; }
+    main { width: min(1050px, 100%); margin: auto; }
+    header { margin-bottom: 24px; text-align: center; }
+    .eyebrow { margin: 0; color: #c2410c; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; color: #1e293b; font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.15; }
+    header p:last-of-type { color: #64748b; }
+    .back-link { color: #1d4ed8; font-weight: 700; text-underline-offset: 3px; }
+    .card { padding: clamp(20px, 4vw, 32px); border: 1px solid #dbe4f0; border-radius: 18px; background: #fff; box-shadow: 0 12px 30px #1e293b0d; }
+    .card h2 { margin: 0 0 6px; color: #1e293b; }
+    .description { margin: 0 0 20px; color: #64748b; }
+    .cart-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr); gap: 18px; }
+    .cart-layout h3 { margin: 0 0 10px; color: #334155; font-size: 1rem; }
+    .product-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .product-tile, .cart-panel { min-width: 0; padding: 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+    .product-tile h4 { margin: 0 0 5px; color: #1e293b; }
+    .product-tile p { min-height: 42px; margin: 0 0 10px; color: #64748b; font-size: .88rem; }
+    .product-price { display: block; margin-bottom: 10px; color: #c2410c; font-weight: 800; }
+    .product-tile button { width: 100%; }
+    button { min-height: 42px; padding: 7px 12px; border: 1px solid #ea580c; border-radius: 9px; background: #ea580c; color: #fff; cursor: pointer; font: inherit; font-weight: 750; }
+    button:hover { background: #c2410c; }
+    button:focus-visible { outline: 3px solid #fb923c; outline-offset: 3px; }
+    .cart-items { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .cart-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
+    .cart-item-name { margin: 0; color: #1e293b; font-weight: 700; }
+    .cart-item-price, .cart-empty { margin: 2px 0 0; color: #64748b; font-size: .88rem; }
+    .quantity-controls { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+    .quantity-controls button { min-width: 32px; min-height: 32px; padding: 2px 8px; }
+    .quantity-controls .remove-item { min-width: auto; margin-left: 4px; border-color: #fecaca; background: #fff; color: #b91c1c; }
+    .quantity-controls .remove-item:hover { background: #fef2f2; }
+    .cart-summary { display: flex; justify-content: space-between; gap: 10px; margin: 14px 0 0; color: #1e293b; font-weight: 800; }
+    .clear-cart { width: 100%; margin-top: 12px; border-color: #cbd5e1; background: #475569; }
+    .clear-cart:hover { background: #334155; }
+    @media (max-width: 760px) { body { padding: 28px 14px; } .cart-layout { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Week 12 · Homework</p>
+      <h1>Shopping Cart</h1>
+      <p>Add products, adjust quantities, and see the total update in real time.</p>
+      <a class="back-link" href="index.html">Back to Week 12 projects</a>
+    </header>
+    <div id="cart-root"></div>
+  </main>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script>
+    const h = React.createElement;
+    const products = [
+      { id: 'notebook', name: 'Web Dev Notebook', description: 'A lined notebook for coding notes.', price: 12.5 },
+      { id: 'coffee-mug', name: 'Code & Coffee Mug', description: 'A mug for your next study session.', price: 15 },
+      { id: 'sticker-pack', name: 'GitHub Sticker Pack', description: 'Decorate your laptop with developer stickers.', price: 5.25 }
+    ];
+
+    function ShoppingCart() {
+      const [cart, setCart] = React.useState([]);
+      const itemCount = cart.reduce((count, item) => count + item.quantity, 0);
+      const total = cart.reduce((sum, item) => {
+        const product = products.find((entry) => entry.id === item.id);
+        return sum + product.price * item.quantity;
+      }, 0);
+
+      function addToCart(productId) {
+        setCart((currentCart) => {
+          const existingItem = currentCart.find((item) => item.id === productId);
+          if (existingItem) {
+            return currentCart.map((item) =>
+              item.id === productId ? { ...item, quantity: item.quantity + 1 } : item
+            );
+          }
+          return [...currentCart, { id: productId, quantity: 1 }];
+        });
+      }
+
+      function changeQuantity(productId, amount) {
+        setCart((currentCart) => currentCart
+          .map((item) => item.id === productId
+            ? { ...item, quantity: item.quantity + amount }
+            : item
+          )
+          .filter((item) => item.quantity > 0)
+        );
+      }
+
+      function removeFromCart(productId) {
+        setCart((currentCart) => currentCart.filter((item) => item.id !== productId));
+      }
+
+      return h('section', { className: 'card', 'aria-labelledby': 'cart-heading' },
+        h('h2', { id: 'cart-heading' }, 'Your Cart'),
+        h('p', { className: 'description' }, 'Choose from the products below. Add the same product more than once to increase its quantity.'),
+        h('div', { className: 'cart-layout' },
+          h('section', { 'aria-labelledby': 'products-heading' },
+            h('h3', { id: 'products-heading' }, 'Products'),
+            h('div', { className: 'product-list' },
+              products.map((product) =>
+                h('article', { className: 'product-tile', key: product.id },
+                  h('h4', null, product.name),
+                  h('p', null, product.description),
+                  h('span', { className: 'product-price' }, `$${product.price.toFixed(2)}`),
+                  h('button', {
+                    type: 'button',
+                    onClick: () => addToCart(product.id),
+                    'aria-label': `Add ${product.name} to cart`
+                  }, 'Add to cart')
+                )
+              )
+            )
+          ),
+          h('section', { className: 'cart-panel', 'aria-labelledby': 'cart-items-heading' },
+            h('h3', { id: 'cart-items-heading' }, `Cart items (${itemCount})`),
+            cart.length === 0
+              ? h('p', { className: 'cart-empty', 'aria-live': 'polite' }, 'Your cart is empty.')
+              : h('ul', { className: 'cart-items', 'aria-live': 'polite' },
+                cart.map((item) => {
+                  const product = products.find((entry) => entry.id === item.id);
+                  return h('li', { className: 'cart-item', key: item.id },
+                    h('div', null,
+                      h('p', { className: 'cart-item-name' }, product.name),
+                      h('p', { className: 'cart-item-price' }, `$${(product.price * item.quantity).toFixed(2)}`),
+                      h('div', { className: 'quantity-controls' },
+                        h('button', {
+                          type: 'button',
+                          onClick: () => changeQuantity(item.id, -1),
+                          'aria-label': `Decrease ${product.name} quantity`
+                        }, '−'),
+                        h('span', { 'aria-label': `Quantity ${item.quantity}` }, item.quantity),
+                        h('button', {
+                          type: 'button',
+                          onClick: () => changeQuantity(item.id, 1),
+                          'aria-label': `Increase ${product.name} quantity`
+                        }, '+'),
+                        h('button', {
+                          className: 'remove-item',
+                          type: 'button',
+                          onClick: () => removeFromCart(item.id),
+                          'aria-label': `Remove ${product.name} from cart`
+                        }, 'Remove')
+                      )
+                    )
+                  );
+                })
+              ),
+            h('p', { className: 'cart-summary', 'aria-live': 'polite' },
+              h('span', null, 'Total'),
+              h('span', null, `$${total.toFixed(2)}`)
+            ),
+            cart.length > 0 && h('button', {
+              className: 'clear-cart',
+              type: 'button',
+              onClick: () => setCart([])
+            }, 'Clear cart')
+          )
+        )
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('cart-root')).render(h(ShoppingCart));
+  </script>
+</body>
+</html>

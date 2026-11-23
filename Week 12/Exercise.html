@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Week 12 — useEffect Exercises</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, sans-serif;
+      color: #1e293b;
+      background: #f4f7fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 40px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #dbeafe, transparent 38rem), #f4f7fb;
+    }
+
+    main { width: min(1050px, 100%); margin: auto; }
+    header { margin-bottom: 28px; text-align: center; }
+    .eyebrow { margin: 0; color: #c2410c; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1, h2, h3 { letter-spacing: -.035em; }
+    h1 { margin: 8px 0; color: #1e293b; font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.15; }
+    header > p:last-child { color: #64748b; }
+    .back-link { display: inline-block; margin-top: 8px; color: #1d4ed8; font-weight: 700; text-underline-offset: 3px; }
+
+    .exercise-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .exercise-panel, .cheat-sheet-item {
+      min-width: 0;
+      padding: 18px;
+      border: 1px solid #dbe4f0;
+      border-radius: 15px;
+      background: #fff;
+      box-shadow: 0 12px 30px #1e293b0d;
+    }
+
+    .exercise-panel h2, .cheat-sheet h2 { margin: 0 0 12px; color: #1e293b; font-size: 1.2rem; }
+    .exercise-panel p { color: #64748b; }
+    label { display: block; color: #475569; font-size: .9rem; font-weight: 650; }
+
+    input {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 6px;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      outline: none;
+      background: #fff;
+      color: #1e293b;
+      font: inherit;
+    }
+
+    input:focus-visible { border-color: #f97316; box-shadow: 0 0 0 3px #fb923c30; }
+
+    button {
+      min-height: 42px;
+      padding: 8px 13px;
+      border: 1px solid #ea580c;
+      border-radius: 9px;
+      background: #ea580c;
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 750;
+    }
+
+    button:hover { background: #c2410c; }
+    button:focus-visible { outline: 3px solid #fb923c; outline-offset: 3px; }
+    button:disabled { cursor: default; opacity: .6; }
+    .title-editor-action { margin-top: 12px; }
+    .status { margin: 10px 0 0; color: #64748b; }
+    .error { margin: 10px 0 0; color: #b91c1c; }
+    .user-name { margin: 8px 0 0; color: #c2410c; font-size: 1.1rem; font-weight: 800; }
+    .user-email { margin: 2px 0 0; color: #475569; }
+    .stopwatch-display { margin: 18px 0; color: #c2410c; font-size: 2.5rem; font-weight: 850; text-align: center; }
+    .stopwatch-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .stopwatch-controls button { flex: 1; }
+
+    .cheat-sheet {
+      margin-top: 20px;
+      padding: clamp(18px, 3vw, 26px);
+      border: 1px solid #dbe4f0;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 12px 30px #1e293b0d;
+    }
+
+    .cheat-sheet h2 { margin: 0 0 14px; }
+    .cheat-sheet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .cheat-sheet-item { padding: 14px; background: #f8fafc; box-shadow: none; }
+    .cheat-sheet-item h3 { margin: 0 0 6px; color: #334155; font-size: .95rem; }
+    pre { overflow-x: auto; margin: 0; color: #475569; font: .78rem/1.5 ui-monospace, monospace; white-space: pre-wrap; }
+
+    @media (max-width: 800px) {
+      .exercise-grid, .cheat-sheet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      body { padding: 28px 14px; }
+      .exercise-grid, .cheat-sheet-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Week 12 · Exercise</p>
+      <h1>React useEffect</h1>
+      <p>Practice document updates, data fetching, and interval cleanup.</p>
+      <a class="back-link" href="index.html">Back to Week 12 projects</a>
+    </header>
+    <div id="exercise-root"></div>
+  </main>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script>
+    const h = React.createElement;
+
+    function TitleEditor({ onUnmount }) {
+      const [text, setText] = React.useState('');
+
+      React.useEffect(() => {
+        document.title = text || 'WebPro';
+        return () => {
+          document.title = 'WebPro';
+        };
+      }, [text]);
+
+      return h('section', { className: 'exercise-panel', 'aria-labelledby': 'title-editor-heading' },
+        h('h2', { id: 'title-editor-heading' }, 'Title Editor'),
+        h('label', { htmlFor: 'title-editor-input' }, 'Text for the browser title'),
+        h('input', {
+          id: 'title-editor-input',
+          type: 'text',
+          value: text,
+          placeholder: 'Type to change tab title…',
+          onChange: (event) => setText(event.target.value)
+        }),
+        h('button', { className: 'title-editor-action', type: 'button', onClick: onUnmount }, 'Unmount component')
+      );
+    }
+
+    function UserProfile() {
+      const [user, setUser] = React.useState(null);
+      const [loading, setLoading] = React.useState(true);
+      const [error, setError] = React.useState('');
+
+      React.useEffect(() => {
+        const controller = new AbortController();
+
+        async function fetchUser() {
+          try {
+            const response = await fetch('https://jsonplaceholder.typicode.com/users/1', {
+              signal: controller.signal
+            });
+            if (!response.ok) throw new Error('Failed to fetch user.');
+            setUser(await response.json());
+          } catch (fetchError) {
+            if (fetchError.name === 'AbortError') return;
+            console.error('User profile request failed:', fetchError);
+            setError(fetchError.message || 'Unable to load the user profile.');
+          } finally {
+            if (!controller.signal.aborted) setLoading(false);
+          }
+        }
+
+        fetchUser();
+        return () => controller.abort();
+      }, []);
+
+      return h('section', { className: 'exercise-panel', 'aria-labelledby': 'user-profile-heading' },
+        h('h2', { id: 'user-profile-heading' }, 'User Profile'),
+        loading
+          ? h('p', { className: 'status', role: 'status', 'aria-live': 'polite' }, 'Loading…')
+          : error
+            ? h('p', { className: 'error', role: 'alert' }, `Error: ${error}`)
+            : h('div', null,
+              h('p', { className: 'user-name' }, user.name),
+              h('p', { className: 'user-email' }, user.email)
+            )
+      );
+    }
+
+    function Stopwatch() {
+      const [seconds, setSeconds] = React.useState(0);
+      const [running, setRunning] = React.useState(false);
+
+      React.useEffect(() => {
+        if (!running) return undefined;
+        const intervalId = setInterval(() => setSeconds((value) => value + 1), 1000);
+        return () => clearInterval(intervalId);
+      }, [running]);
+
+      function reset() {
+        setRunning(false);
+        setSeconds(0);
+      }
+
+      return h('section', { className: 'exercise-panel', 'aria-labelledby': 'stopwatch-heading' },
+        h('h2', { id: 'stopwatch-heading' }, 'Stopwatch'),
+        h('p', { className: 'stopwatch-display', role: 'timer', 'aria-live': 'off' }, `${seconds}s`),
+        h('div', { className: 'stopwatch-controls' },
+          h('button', { type: 'button', onClick: () => setRunning(true), disabled: running }, 'Start'),
+          h('button', { type: 'button', onClick: () => setRunning(false), disabled: !running }, 'Stop'),
+          h('button', { type: 'button', onClick: reset }, 'Reset')
+        )
+      );
+    }
+
+    const effectPatterns = [
+      { title: 'Run once', code: `useEffect(() => {
+  setup();
+}, []);` },
+      { title: 'Run on dependency change', code: `useEffect(() => {
+  fetchData(id);
+}, [id]);` },
+      { title: 'Clean up an interval', code: `useEffect(() => {
+  const id = setInterval(fn, 1000);
+  return () => clearInterval(id);
+}, []);` },
+      { title: 'Async fetch', code: `useEffect(() => {
+  async function load() {
+    const response = await fetch(url);
+    setData(await response.json());
+  }
+  load();
+}, [url]);` },
+      { title: 'Loading and errors', code: `const [data, setData] = useState(null);
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState(null);` },
+      { title: 'Dependency rules', code: `[]    // once on mount
+[id]  // when id changes
+none  // every render; usually avoid` },
+      { title: 'Avoid infinite loops', code: `Avoid updating a state value
+that is also a dependency unless
+the effect should rerun.` },
+      { title: 'No async effect callback', code: `Define an async function inside
+useEffect, call it, and return
+cleanup synchronously.` }
+    ];
+
+    function App() {
+      const [showTitleEditor, setShowTitleEditor] = React.useState(true);
+
+      return h(React.Fragment, null,
+        h('div', { className: 'exercise-grid' },
+          showTitleEditor
+            ? h(TitleEditor, { onUnmount: () => setShowTitleEditor(false) })
+            : h('section', { className: 'exercise-panel' },
+              h('h2', null, 'Title Editor'),
+              h('p', { className: 'status' }, 'Unmounted. The document title is reset to WebPro.'),
+              h('button', { type: 'button', onClick: () => setShowTitleEditor(true) }, 'Mount component')
+            ),
+          h(UserProfile),
+          h(Stopwatch)
+        ),
+        h('section', { className: 'cheat-sheet', 'aria-labelledby': 'cheat-sheet-heading' },
+          h('h2', { id: 'cheat-sheet-heading' }, 'useEffect Cheat Sheet'),
+          h('div', { className: 'cheat-sheet-grid' },
+            effectPatterns.map((pattern) =>
+              h('article', { className: 'cheat-sheet-item', key: pattern.title },
+                h('h3', null, pattern.title),
+                h('pre', null, h('code', null, pattern.code))
+              )
+            )
+          )
+        )
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('exercise-root')).render(h(App));
+  </script>
+</body>
+</html>
