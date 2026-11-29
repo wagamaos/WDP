@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Challenge 1 — Shopping Cart Counter</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #f4f7fb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #dbeafe, transparent 38rem), #f4f7fb;
+    }
+    main { width: min(680px, 100%); margin: auto; }
+    header { margin-bottom: 24px; text-align: center; }
+    .eyebrow { margin: 0; color: #c2410c; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; color: #1e293b; font-size: clamp(1.8rem, 5vw, 2.6rem); }
+    .back-nav { margin-top: 10px; }
+    .back-nav a { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+    .back-nav a:hover { text-decoration: underline; }
+
+    .card {
+      padding: 28px;
+      border: 1px solid #dbe4f0;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 12px 30px #1e293b0d;
+    }
+    .task-desc {
+      margin-top: 0;
+      color: #64748b;
+      font-size: .95rem;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 14px;
+    }
+    .task-desc ol {
+      margin: 8px 0 0 0;
+      padding-left: 20px;
+      color: #475569;
+    }
+
+    /* Shopping Cart UI */
+    .cart-container {
+      margin-top: 20px;
+    }
+    .cart-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cart-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      transition: border-color 0.15s ease;
+    }
+    .cart-item:hover {
+      border-color: #cbd5e1;
+    }
+    .item-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 140px;
+    }
+    .item-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .item-price {
+      font-size: .9rem;
+      color: #64748b;
+    }
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    button {
+      min-width: 38px;
+      min-height: 38px;
+      padding: 4px 12px;
+      border: 1px solid #ea580c;
+      border-radius: 8px;
+      background: #ea580c;
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-size: 1.1rem;
+      font-weight: 700;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    button:hover:not(:disabled) {
+      background: #c2410c;
+      transform: translateY(-1px);
+    }
+    button:disabled {
+      background: #cbd5e1;
+      border-color: #cbd5e1;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+    .qty-display {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #1e293b;
+      min-width: 28px;
+      text-align: center;
+    }
+    .item-subtotal {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #c2410c;
+      min-width: 100px;
+      text-align: right;
+    }
+    .cart-total-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 24px;
+      padding: 18px 20px;
+      background: #fff7ed;
+      border: 2px solid #ffedd5;
+      border-radius: 12px;
+    }
+    .cart-total-bar span:first-child {
+      font-size: 1.1rem;
+      font-weight: 750;
+      color: #9a3412;
+    }
+    .total-amount {
+      font-size: 1.6rem;
+      font-weight: 850;
+      color: #c2410c;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Week 12_1 · Challenge 1</p>
+      <h1>Shopping Cart Counter</h1>
+      <div class="back-nav">
+        <a href="index.html">← Back to 12_1 Challenges</a>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="task-desc">
+        <strong>🎯 Build a Shopping Cart Counter:</strong>
+        <ol>
+          <li>Shows a list of 3 items (커피 ₩4,500, 샌드위치 ₩7,000, 물 ₩1,000).</li>
+          <li>Each item has a quantity: <strong>−</strong> and <strong>+</strong> buttons.</li>
+          <li>Quantity cannot go below 0.</li>
+          <li>Shows the total price at the bottom, calculated from quantity × price.</li>
+        </ol>
+      </div>
+
+      <div id="root"></div>
+    </div>
+  </main>
+
+  <!-- React 18 & Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const items = [
+      { id: 1, name: '커피', price: 4500 },
+      { id: 2, name: '샌드위치', price: 7000 },
+      { id: 3, name: '물', price: 1000 },
+    ];
+
+    function ShoppingCart() {
+      // State mapping item ID -> quantity
+      const [quantities, setQuantities] = useState({ 1: 0, 2: 0, 3: 0 });
+
+      function updateQuantity(id, delta) {
+        setQuantities(prev => ({
+          ...prev,
+          [id]: Math.max(0, (prev[id] || 0) + delta)
+        }));
+      }
+
+      const totalPrice = items.reduce((total, item) => {
+        return total + item.price * (quantities[item.id] || 0);
+      }, 0);
+
+      return (
+        <div className="cart-container">
+          <ul className="cart-list">
+            {items.map(item => {
+              const qty = quantities[item.id] || 0;
+              const subtotal = qty * item.price;
+              return (
+                <li key={item.id} className="cart-item">
+                  <div className="item-meta">
+                    <span className="item-name">{item.name}</span>
+                    <span className="item-price">₩{item.price.toLocaleString()}</span>
+                  </div>
+                  <div className="qty-controls">
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(item.id, -1)}
+                      disabled={qty <= 0}
+                      aria-label={`Decrease ${item.name}`}
+                    >
+                      −
+                    </button>
+                    <span className="qty-display">{qty}</span>
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(item.id, 1)}
+                      aria-label={`Increase ${item.name}`}
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="item-subtotal">
+                    ₩{subtotal.toLocaleString()}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="cart-total-bar">
+            <span>Total Price</span>
+            <span className="total-amount">₩{totalPrice.toLocaleString()}</span>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<ShoppingCart />);
+  </script>
+</body>
+</html>

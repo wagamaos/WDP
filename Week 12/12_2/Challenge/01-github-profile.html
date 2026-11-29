@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 12_2 Challenge — GitHub User Lookup</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #f4f7fb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #dbeafe, transparent 38rem), #f4f7fb;
+    }
+    main { width: min(680px, 100%); margin: auto; }
+    header { margin-bottom: 24px; text-align: center; }
+    .eyebrow { margin: 0; color: #c2410c; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; color: #1e293b; font-size: clamp(1.8rem, 5vw, 2.6rem); }
+
+    .card {
+      padding: 28px;
+      border: 1px solid #dbe4f0;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 12px 30px #1e293b0d;
+    }
+    .task-desc {
+      margin-top: 0;
+      color: #64748b;
+      font-size: .95rem;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 14px;
+    }
+    .task-desc ol {
+      margin: 8px 0 0 0;
+      padding-left: 20px;
+      color: #475569;
+    }
+
+    .search-row {
+      margin-top: 20px;
+    }
+    label {
+      display: block;
+      font-size: .9rem;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font: inherit;
+      color: #1e293b;
+      font-size: 1rem;
+    }
+    input:focus-visible {
+      outline: 2px solid #ea580c;
+      border-color: #ea580c;
+    }
+
+    .debounce-note {
+      margin-top: 6px;
+      font-size: .82rem;
+      color: #94a3b8;
+    }
+
+    .status-msg {
+      margin-top: 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      min-height: 28px;
+    }
+    .loading { color: #ea580c; }
+    .error { color: #b91c1c; }
+
+    .profile-card {
+      margin-top: 20px;
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      padding: 22px;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      background: #f8fafc;
+      animation: fadeIn 0.25s ease-out;
+    }
+    .avatar {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #ea580c;
+      flex-shrink: 0;
+    }
+    .profile-info h3 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+      color: #1e293b;
+    }
+    .login-handle {
+      font-size: .88rem;
+      color: #64748b;
+      margin: 0 0 8px;
+    }
+    .bio {
+      margin: 0 0 10px;
+      color: #475569;
+      font-size: .95rem;
+      line-height: 1.45;
+    }
+    .repo-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      background: #ffedd5;
+      color: #c2410c;
+      border-radius: 99px;
+      font-size: .85rem;
+      font-weight: 800;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Week 12_2 · Challenge</p>
+      <h1>GitHub User Lookup</h1>
+    </header>
+
+    <div class="card">
+      <div class="task-desc">
+        <strong>🎯 Build a component called GitHubProfile that:</strong>
+        <ol>
+          <li>Has an <code>&lt;input&gt;</code> where the user types a GitHub username.</li>
+          <li>When username changes, fetches from <code>https://api.github.com/users/{username}</code>.</li>
+          <li>Shows a loading indicator while fetching.</li>
+          <li>Displays: <strong>avatar</strong>, <strong>name</strong>, <strong>public_repos count</strong>, and <strong>bio</strong>.</li>
+          <li>Shows an error message if the user is not found (404).</li>
+          <li><strong>Bonus</strong>: Debounce the fetch by 500ms so it doesn't fire on every keystroke.</li>
+        </ol>
+      </div>
+
+      <div id="root"></div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function GitHubProfile() {
+      const [username, setUsername] = useState('muxiddin19');
+      const [user, setUser] = useState(null);
+      const [loading, setLoading] = useState(false);
+      const [error, setError] = useState(null);
+
+      useEffect(() => {
+        const trimmed = username.trim();
+        if (!trimmed) {
+          setUser(null);
+          setLoading(false);
+          setError(null);
+          return;
+        }
+
+        setLoading(true);
+        setError(null);
+
+        // 500ms debounce
+        const timer = setTimeout(async () => {
+          try {
+            const res = await fetch(`https://api.github.com/users/${encodeURIComponent(trimmed)}`);
+            if (res.status === 404) {
+              throw new Error('User not found (404)');
+            }
+            if (!res.ok) {
+              throw new Error(`GitHub API error (${res.status})`);
+            }
+            const data = await res.json();
+            setUser(data);
+          } catch (err) {
+            setUser(null);
+            setError(err.message);
+          } finally {
+            setLoading(false);
+          }
+        }, 500);
+
+        return () => clearTimeout(timer);
+      }, [username]);
+
+      return (
+        <div className="search-row">
+          <label htmlFor="gh-input">GitHub Username:</label>
+          <input
+            id="gh-input"
+            value={username}
+            onChange={e => setUsername(e.target.value)}
+            placeholder="Type a GitHub username…"
+          />
+          <p className="debounce-note">⏱️ 500ms debounce enabled to prevent rapid API requests while typing.</p>
+
+          <div className="status-msg">
+            {loading && <span className="loading">⏳ Searching GitHub user "{username}"…</span>}
+            {error && <span className="error">⚠️ {error}</span>}
+          </div>
+
+          {user && !loading && !error && (
+            <div className="profile-card">
+              <img src={user.avatar_url} alt={user.name || user.login} className="avatar" />
+              <div className="profile-info">
+                <h3>{user.name || user.login}</h3>
+                <p className="login-handle">@{user.login}</p>
+                <p className="bio">{user.bio || 'No bio available'}</p>
+                <span className="repo-badge">📦 {user.public_repos} Public Repos</span>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<GitHubProfile />);
+  </script>
+</body>
+</html>

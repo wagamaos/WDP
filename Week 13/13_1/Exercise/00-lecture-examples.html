@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 13_1 — Lecture Examples (Sections 2–6)</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #f4f7fb;
+      --primary: #ea580c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 36px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #dbeafe, transparent 38rem), #f4f7fb;
+    }
+    main { width: min(900px, 100%); margin: auto; }
+    header { margin-bottom: 24px; text-align: center; }
+    .eyebrow { margin: 0; color: var(--primary); font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; color: #1e293b; font-size: clamp(1.8rem, 5vw, 2.8rem); }
+
+    .example-card {
+      margin-bottom: 24px;
+      padding: 24px;
+      border: 1px solid #dbe4f0;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 10px 25px rgba(30, 41, 59, 0.05);
+    }
+    .badge {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #ffedd5;
+      color: #c2410c;
+      font-size: .75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .example-card h2 { margin: 0 0 12px; font-size: 1.25rem; color: #1e293b; }
+    .example-card p.desc { color: #64748b; font-size: .9rem; margin-bottom: 14px; }
+    .demo-box {
+      padding: 18px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 12px;
+      margin-top: 4px;
+      margin-bottom: 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font: inherit;
+    }
+    label { font-weight: 650; font-size: .9rem; color: #475569; display: block; margin-bottom: 8px; }
+    button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #c2410c; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Week 13_1 · Interactive Lecture Demos</p>
+      <h1>Controlled Components &amp; Forms</h1>
+      <p>Interactive implementations of sections 2 to 6 from the Week 13-1 guide.</p>
+    </header>
+
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    // 2. Controlled Text Inputs (LoginForm)
+    function LoginForm() {
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+
+      function handleSubmit(e) {
+        e.preventDefault();
+        alert(`Logging in with:\nEmail: ${email}\nPassword: ${password}`);
+      }
+
+      return (
+        <form onSubmit={handleSubmit}>
+          <label>
+            Email:
+            <input
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="user@example.com"
+              required
+            />
+          </label>
+          <label>
+            Password:
+            <input
+              type="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder="Min 8 characters"
+              minLength={8}
+              required
+            />
+          </label>
+          <button type="submit">Log in</button>
+        </form>
+      );
+    }
+
+    // 3. Select & Textarea
+    function SelectTextareaDemo() {
+      const [department, setDepartment] = useState('');
+      const [bio, setBio] = useState('');
+
+      return (
+        <div>
+          <label>
+            Department:
+            <select value={department} onChange={e => setDepartment(e.target.value)}>
+              <option value="">— Select department —</option>
+              <option value="cs">Computer Science</option>
+              <option value="ee">Electrical Engineering</option>
+              <option value="me">Mechanical Engineering</option>
+            </select>
+          </label>
+
+          <label>
+            Bio:
+            <textarea
+              value={bio}
+              onChange={e => setBio(e.target.value)}
+              rows={3}
+              placeholder="Tell us about yourself..."
+            />
+          </label>
+          <p style={{ fontSize: 13, color: '#64748b' }}>
+            Selected dept: <strong>{department || 'None'}</strong> | Bio length: <strong>{bio.length}</strong>
+          </p>
+        </div>
+      );
+    }
+
+    // 4. Checkboxes & Radio Buttons
+    function CheckboxRadioDemo() {
+      const [agreedToTerms, setAgreedToTerms] = useState(false);
+      const [selectedSkills, setSelectedSkills] = useState([]);
+      const [year, setYear] = useState('1');
+
+      const skillsList = ['HTML', 'CSS', 'JavaScript', 'React'];
+
+      function handleSkill(skill, checked) {
+        if (checked) {
+          setSelectedSkills(prev => [...prev, skill]);
+        } else {
+          setSelectedSkills(prev => prev.filter(s => s !== skill));
+        }
+      }
+
+      return (
+        <div>
+          <h4>Single Checkbox:</h4>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={agreedToTerms}
+              onChange={e => setAgreedToTerms(e.target.checked)}
+              style={{ width: 'auto', margin: 0 }}
+            />
+            I agree to the Terms and Conditions
+          </label>
+
+          <h4 style={{ marginTop: 14 }}>Multiple Checkboxes (Skills):</h4>
+          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+            {skillsList.map(skill => (
+              <label key={skill} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={selectedSkills.includes(skill)}
+                  onChange={e => handleSkill(skill, e.target.checked)}
+                  style={{ width: 'auto', margin: 0 }}
+                />
+                {skill}
+              </label>
+            ))}
+          </div>
+          <p style={{ fontSize: 13, color: '#64748b', margin: '4px 0 12px' }}>
+            Selected: {selectedSkills.join(', ') || 'None'}
+          </p>
+
+          <h4>Radio Buttons (Academic Year):</h4>
+          <div style={{ display: 'flex', gap: 14 }}>
+            {['1', '2', '3', '4'].map(y => (
+              <label key={y} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                <input
+                  type="radio"
+                  name="demo-year"
+                  value={y}
+                  checked={year === y}
+                  onChange={e => setYear(e.target.value)}
+                  style={{ width: 'auto', margin: 0 }}
+                />
+                Year {y}
+              </label>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // 5. Multiple Inputs — One Handler (RegistrationForm)
+    function RegistrationForm() {
+      const [form, setForm] = useState({
+        firstName: '',
+        lastName: '',
+        email: '',
+        year: '1',
+      });
+
+      function handleChange(e) {
+        const { name, value } = e.target;
+        setForm(prev => ({ ...prev, [name]: value }));
+      }
+
+      function handleSubmit(e) {
+        e.preventDefault();
+        alert(`Registered: ${JSON.stringify(form, null, 2)}`);
+      }
+
+      return (
+        <form onSubmit={handleSubmit}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <input name="firstName" value={form.firstName} onChange={handleChange} placeholder="First name" required />
+            <input name="lastName" value={form.lastName} onChange={handleChange} placeholder="Last name" required />
+          </div>
+          <input name="email" value={form.email} onChange={handleChange} type="email" placeholder="Email" required />
+          <select name="year" value={form.year} onChange={handleChange}>
+            {['1', '2', '3', '4'].map(y => <option key={y} value={y}>Year {y}</option>)}
+          </select>
+          <button type="submit">Register</button>
+        </form>
+      );
+    }
+
+    // 6. Form Validation (SignupForm)
+    function SignupForm() {
+      const [form, setForm] = useState({ email: '', password: '' });
+      const [errors, setErrors] = useState({});
+
+      function validate() {
+        const e = {};
+        if (!form.email) {
+          e.email = 'Email is required';
+        } else if (!/\S+@\S+\.\S+/.test(form.email)) {
+          e.email = 'Enter a valid email address';
+        }
+        if (!form.password) {
+          e.password = 'Password is required';
+        } else if (form.password.length < 8) {
+          e.password = 'Password must be at least 8 characters';
+        }
+        return e;
+      }
+
+      function handleChange(e) {
+        const { name, value } = e.target;
+        setForm(prev => ({ ...prev, [name]: value }));
+        if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
+      }
+
+      function handleSubmit(e) {
+        e.preventDefault();
+        const newErrors = validate();
+        if (Object.keys(newErrors).length > 0) {
+          setErrors(newErrors);
+          return;
+        }
+        alert('Account created successfully!');
+      }
+
+      return (
+        <form onSubmit={handleSubmit}>
+          <div>
+            <input
+              name="email"
+              value={form.email}
+              onChange={handleChange}
+              type="email"
+              placeholder="Email"
+              style={{ borderColor: errors.email ? 'red' : '' }}
+            />
+            {errors.email && <p style={{ color: 'red', fontSize: 13, margin: '0 0 8px' }}>{errors.email}</p>}
+          </div>
+          <div>
+            <input
+              name="password"
+              value={form.password}
+              onChange={handleChange}
+              type="password"
+              placeholder="Password"
+              style={{ borderColor: errors.password ? 'red' : '' }}
+            />
+            {errors.password && <p style={{ color: 'red', fontSize: 13, margin: '0 0 8px' }}>{errors.password}</p>}
+          </div>
+          <button type="submit">Create account</button>
+        </form>
+      );
+    }
+
+    function App() {
+      return (
+        <div>
+          <section className="example-card">
+            <span className="badge">Section 2</span>
+            <h2>Controlled Text Inputs (LoginForm)</h2>
+            <p className="desc">Tied to state via <code>value</code> and <code>onChange</code> with <code>e.preventDefault()</code>.</p>
+            <div className="demo-box"><LoginForm /></div>
+          </section>
+
+          <section className="example-card">
+            <span className="badge">Section 3</span>
+            <h2>Select &amp; Textarea</h2>
+            <p className="desc">Dropdowns and multiline text using controlled state.</p>
+            <div className="demo-box"><SelectTextareaDemo /></div>
+          </section>
+
+          <section className="example-card">
+            <span className="badge">Section 4</span>
+            <h2>Checkboxes &amp; Radio Buttons</h2>
+            <p className="desc">Boolean state for single checkbox, array state for multi-checkbox, string state for radio group.</p>
+            <div className="demo-box"><CheckboxRadioDemo /></div>
+          </section>
+
+          <section className="example-card">
+            <span className="badge">Section 5</span>
+            <h2>Multiple Inputs — Single Handler (RegistrationForm)</h2>
+            <p className="desc">Uses computed property names <code>{`{ [name]: value }`}</code> with <code>e.target.name</code>.</p>
+            <div className="demo-box"><RegistrationForm /></div>
+          </section>
+
+          <section className="example-card">
+            <span className="badge">Section 6</span>
+            <h2>Form Validation (SignupForm)</h2>
+            <p className="desc">Field-level error validation and real-time error clearing.</p>
+            <div className="demo-box"><SignupForm /></div>
+          </section>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

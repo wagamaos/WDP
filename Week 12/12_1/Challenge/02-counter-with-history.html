@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Challenge 2 — Counter with History &amp; Undo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #f4f7fb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #dbeafe, transparent 38rem), #f4f7fb;
+    }
+    main { width: min(680px, 100%); margin: auto; }
+    header { margin-bottom: 24px; text-align: center; }
+    .eyebrow { margin: 0; color: #c2410c; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; color: #1e293b; font-size: clamp(1.8rem, 5vw, 2.6rem); }
+    .back-nav { margin-top: 10px; }
+    .back-nav a { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+    .back-nav a:hover { text-decoration: underline; }
+
+    .card {
+      padding: 28px;
+      border: 1px solid #dbe4f0;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 12px 30px #1e293b0d;
+    }
+    .task-desc {
+      margin-top: 0;
+      color: #64748b;
+      font-size: .95rem;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 14px;
+    }
+    .task-desc ol {
+      margin: 8px 0 0 0;
+      padding-left: 20px;
+      color: #475569;
+    }
+
+    /* Counter UI */
+    .counter-layout {
+      margin-top: 24px;
+      text-align: center;
+    }
+    .count-large {
+      font-size: clamp(3.5rem, 8vw, 5rem);
+      font-weight: 900;
+      color: #ea580c;
+      line-height: 1;
+      margin: 10px 0 24px;
+      letter-spacing: -0.04em;
+    }
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      min-width: 60px;
+      min-height: 44px;
+      padding: 8px 20px;
+      border: 1px solid #ea580c;
+      border-radius: 10px;
+      background: #ea580c;
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-size: 1.05rem;
+      font-weight: 750;
+      transition: all 0.15s ease;
+    }
+    button:hover:not(:disabled) {
+      background: #c2410c;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+    }
+    button:disabled {
+      background: #e2e8f0;
+      border-color: #cbd5e1;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+    button.btn-secondary {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #475569;
+    }
+    button.btn-secondary:hover:not(:disabled) {
+      background: #e2e8f0;
+      color: #1e293b;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    button.btn-accent {
+      background: #4f46e5;
+      border-color: #4338ca;
+      color: #fff;
+    }
+    button.btn-accent:hover:not(:disabled) {
+      background: #4338ca;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+
+    .history-card {
+      margin-top: 28px;
+      padding: 18px 20px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    .history-card h3 {
+      margin: 0 0 10px;
+      font-size: .95rem;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .history-chips {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .history-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1.5px solid #dbeafe;
+      color: #1d4ed8;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+    .history-chip.current {
+      background: #ea580c;
+      border-color: #c2410c;
+      color: #fff;
+    }
+    .raw-array-code {
+      margin: 0;
+      font-family: ui-monospace, monospace;
+      color: #64748b;
+      font-size: .88rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Week 12_1 · Challenge 2</p>
+      <h1>Counter with History &amp; Undo</h1>
+      <div class="back-nav">
+        <a href="index.html">← Back to 12_1 Challenges</a>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="task-desc">
+        <strong>⚡ Build a Counter component with these features:</strong>
+        <ol>
+          <li>Display current count (starts at 0).</li>
+          <li><strong>+1</strong> and <strong>−1</strong> buttons.</li>
+          <li><strong>Reset</strong> button (returns to 0).</li>
+          <li><strong>History</strong>: show last 5 count values (e.g. <code>[0, 1, 2, 1, 0]</code>).</li>
+          <li><strong>Undo</strong>: clicking Undo sets count to the previous value in history.</li>
+        </ol>
+      </div>
+
+      <div id="root"></div>
+    </div>
+  </main>
+
+  <!-- React 18 & Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    function Counter() {
+      // State 1: count, State 2: history array
+      const [count, setCount] = useState(0);
+      const [history, setHistory] = useState([0]);
+
+      function changeCount(delta) {
+        const newCount = count + delta;
+        setCount(newCount);
+        setHistory(prev => [...prev, newCount]);
+      }
+
+      function reset() {
+        if (count === 0 && history[history.length - 1] === 0) return;
+        setCount(0);
+        setHistory(prev => [...prev, 0]);
+      }
+
+      function undo() {
+        if (history.length <= 1) return;
+        const prevValue = history[history.length - 2];
+        setCount(prevValue);
+        setHistory(prev => prev.slice(0, -1));
+      }
+
+      // Last 5 count values
+      const recentHistory = history.slice(-5);
+
+      return (
+        <div className="counter-layout">
+          <div className="count-large" aria-live="polite">{count}</div>
+          
+          <div className="btn-row">
+            <button type="button" onClick={() => changeCount(-1)}>−1</button>
+            <button type="button" onClick={() => changeCount(1)}>+1</button>
+            <button type="button" className="btn-secondary" onClick={reset}>Reset</button>
+            <button
+              type="button"
+              className="btn-accent"
+              onClick={undo}
+              disabled={history.length <= 1}
+              title="Undo last change"
+            >
+              ↩ Undo
+            </button>
+          </div>
+
+          <div className="history-card">
+            <h3>History (Last 5 count values)</h3>
+            <div className="history-chips">
+              {recentHistory.map((val, idx) => (
+                <span
+                  key={idx}
+                  className={`history-chip ${idx === recentHistory.length - 1 ? 'current' : ''}`}
+                >
+                  {val}
+                </span>
+              ))}
+            </div>
+            <p className="raw-array-code">
+              Array format: <code>[{recentHistory.join(', ')}]</code>
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<Counter />);
+  </script>
+</body>
+</html>

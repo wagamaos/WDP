@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exercise 1 — Title Editor with Cleanup</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, sans-serif;
+      color: #1e293b;
+      background: #f4f7fb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #dbeafe, transparent 38rem), #f4f7fb;
+    }
+    main { width: min(650px, 100%); margin: auto; }
+    header { margin-bottom: 24px; text-align: center; }
+    .eyebrow { margin: 0; color: #c2410c; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; color: #1e293b; font-size: clamp(1.8rem, 5vw, 2.6rem); }
+    .card {
+      padding: 28px;
+      border: 1px solid #dbe4f0;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 12px 30px #1e293b0d;
+    }
+    .task-desc { margin-top: 0; color: #64748b; font-size: .95rem; }
+    .demo-area {
+      margin-top: 20px;
+      padding: 24px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    input {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font: inherit;
+      color: #1e293b;
+    }
+    input:focus-visible {
+      outline: 2px solid #ea580c;
+      border-color: #ea580c;
+    }
+    .unmount-btn {
+      margin-top: 14px;
+      padding: 8px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f1f5f9;
+      color: #475569;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .unmount-btn:hover {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .status-note {
+      margin-top: 12px;
+      font-size: .88rem;
+      color: #64748b;
+    }
+    .tab-indicator {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 6px 12px;
+      background: #ffedd5;
+      color: #c2410c;
+      border-radius: 6px;
+      font-weight: 750;
+      font-size: .85rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Week 12_2 · Exercise 1</p>
+      <h1>Document Title Editor</h1>
+    </header>
+
+    <div class="card">
+      <p class="task-desc"><strong>Task:</strong> Build a component with a text input. Use <code>useEffect</code> to update <code>document.title</code> to show whatever is typed in the input. Revert the title to "WebPro" when the component unmounts (via cleanup).</p>
+
+      <div class="demo-area">
+        <div id="root"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function TitleEditor() {
+      const [text, setText] = useState('');
+
+      useEffect(() => {
+        document.title = text || 'WebPro';
+        return () => {
+          document.title = 'WebPro'; // cleanup on unmount
+        };
+      }, [text]);
+
+      return (
+        <div>
+          <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: '#475569' }}>
+            Type to change the browser tab title:
+          </label>
+          <input
+            value={text}
+            onChange={e => setText(e.target.value)}
+            placeholder="Type to change tab title…"
+            autoFocus
+          />
+          <div className="tab-indicator">
+            Current Document Title: <strong>"{text || 'WebPro'}"</strong>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [mounted, setMounted] = useState(true);
+
+      return (
+        <div>
+          {mounted ? (
+            <div>
+              <TitleEditor />
+              <div>
+                <button className="unmount-btn" onClick={() => setMounted(false)}>
+                  Simulate Unmount (Test Cleanup)
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div style={{ textAlign: 'center', padding: '16px 0' }}>
+              <p style={{ color: '#b91c1c', fontWeight: '700' }}>
+                Component unmounted! Document title reset to "WebPro".
+              </p>
+              <button className="unmount-btn" onClick={() => setMounted(true)} style={{ background: '#ea580c', color: '#fff', borderColor: '#ea580c' }}>
+                Mount Component
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

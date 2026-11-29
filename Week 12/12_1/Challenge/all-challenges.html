@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Week 12_1 — Challenges Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #f4f7fb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #dbeafe, transparent 38rem), #f4f7fb;
+    }
+    main { width: min(1080px, 100%); margin: auto; }
+    header { margin-bottom: 28px; text-align: center; }
+    .eyebrow { margin: 0; color: #c2410c; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; color: #1e293b; font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.15; }
+    header p:last-of-type { color: #64748b; margin-top: 4px; }
+    .back-link { display: inline-block; margin-top: 8px; color: #1d4ed8; font-weight: 700; text-underline-offset: 3px; }
+
+    .challenge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 24px;
+      margin-top: 24px;
+    }
+    .panel {
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      border: 1px solid #dbe4f0;
+      border-radius: 18px;
+      background: #fff;
+      box-shadow: 0 12px 30px #1e293b0d;
+    }
+    .panel-badge {
+      display: inline-block;
+      align-self: flex-start;
+      margin-bottom: 8px;
+      padding: 3px 10px;
+      border-radius: 99px;
+      background: #ffedd5;
+      color: #c2410c;
+      font-size: .75rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .panel h2 {
+      margin: 0 0 8px;
+      color: #1e293b;
+      font-size: 1.3rem;
+    }
+    .panel p.desc {
+      margin: 0 0 16px;
+      color: #64748b;
+      font-size: .88rem;
+    }
+    .interactive-box {
+      flex: 1;
+      padding: 18px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 14px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Common Buttons & Inputs */
+    button {
+      min-height: 38px;
+      padding: 6px 14px;
+      border: 1px solid #ea580c;
+      border-radius: 8px;
+      background: #ea580c;
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    button:hover:not(:disabled) { background: #c2410c; }
+    button:disabled { background: #cbd5e1; border-color: #cbd5e1; cursor: not-allowed; opacity: 0.7; }
+
+    /* Shopping Cart Styles */
+    .cart-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+    .cart-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; font-size: .92rem; }
+    .item-meta { display: flex; flex-direction: column; min-width: 100px; }
+    .item-name { font-weight: 700; color: #1e293b; }
+    .item-price { color: #64748b; font-size: .82rem; }
+    .qty-controls { display: flex; align-items: center; gap: 8px; }
+    .qty-controls button { min-width: 32px; min-height: 32px; padding: 0; font-size: 1.1rem; }
+    .qty-display { min-width: 22px; text-align: center; font-weight: 800; }
+    .item-subtotal { font-weight: 800; color: #c2410c; min-width: 80px; text-align: right; }
+    .cart-total-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding: 12px 14px; background: #fff7ed; border-radius: 10px; }
+    .cart-total-bar span:first-child { font-weight: 750; color: #9a3412; }
+    .total-amount { font-size: 1.3rem; font-weight: 850; color: #c2410c; }
+
+    /* Counter Styles */
+    .count-large { font-size: 3.5rem; font-weight: 900; color: #ea580c; text-align: center; line-height: 1; margin: 10px 0 16px; }
+    .counter-btn-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .btn-secondary { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+    .btn-secondary:hover:not(:disabled) { background: #e2e8f0; color: #1e293b; }
+    .btn-accent { background: #4f46e5; border-color: #4338ca; color: #fff; }
+    .btn-accent:hover:not(:disabled) { background: #4338ca; }
+    .history-card { margin-top: 18px; padding: 12px 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
+    .history-card h3 { margin: 0 0 8px; font-size: .85rem; color: #64748b; text-transform: uppercase; }
+    .history-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+    .history-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; border-radius: 6px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-weight: 800; font-size: .95rem; }
+    .history-chip.current { background: #ea580c; border-color: #c2410c; color: #fff; }
+    .raw-array-code { margin: 0; font-family: ui-monospace, monospace; color: #64748b; font-size: .82rem; }
+
+    .individual-link { display: inline-block; margin-top: 14px; color: #1d4ed8; font-size: .85rem; font-weight: 700; text-decoration: none; }
+    .individual-link:hover { text-decoration: underline; }
+
+    @media (max-width: 600px) {
+      .challenge-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Coursework · Week 12_1</p>
+      <h1>State Challenges Dashboard</h1>
+      <p>Interactive implementation of the Shopping Cart Counter &amp; Counter with History / Undo.</p>
+      <a class="back-link" href="../index.html">← Week 12_1 Overview</a>
+    </header>
+
+    <div class="challenge-grid">
+      <!-- Challenge 1 -->
+      <section class="panel">
+        <span class="panel-badge">Challenge 1</span>
+        <h2>Shopping Cart Counter</h2>
+        <p class="desc">3 products (커피, 샌드위치, 물) with − and + buttons, non-negative quantities, and live total price calculation.</p>
+        <div class="interactive-box" id="challenge1-root"></div>
+        <a class="individual-link" href="01-shopping-cart-counter.html">Open standalone page →</a>
+      </section>
+
+      <!-- Challenge 2 -->
+      <section class="panel">
+        <span class="panel-badge">Challenge 2</span>
+        <h2>Counter with History &amp; Undo</h2>
+        <p class="desc">+1/−1 count controls, reset to 0, history tracking of last 5 count values, and functional Undo.</p>
+        <div class="interactive-box" id="challenge2-root"></div>
+        <a class="individual-link" href="02-counter-with-history.html">Open standalone page →</a>
+      </section>
+    </div>
+  </main>
+
+  <!-- React 18 & Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    // --- Challenge 1: Shopping Cart Counter ---
+    const items = [
+      { id: 1, name: '커피', price: 4500 },
+      { id: 2, name: '샌드위치', price: 7000 },
+      { id: 3, name: '물', price: 1000 },
+    ];
+
+    function ShoppingCart() {
+      const [quantities, setQuantities] = useState({ 1: 0, 2: 0, 3: 0 });
+
+      function updateQuantity(id, delta) {
+        setQuantities(prev => ({
+          ...prev,
+          [id]: Math.max(0, (prev[id] || 0) + delta)
+        }));
+      }
+
+      const totalPrice = items.reduce((total, item) => {
+        return total + item.price * (quantities[item.id] || 0);
+      }, 0);
+
+      return (
+        <div>
+          <ul className="cart-list">
+            {items.map(item => {
+              const qty = quantities[item.id] || 0;
+              return (
+                <li key={item.id} className="cart-item">
+                  <div className="item-meta">
+                    <span className="item-name">{item.name}</span>
+                    <span className="item-price">₩{item.price.toLocaleString()}</span>
+                  </div>
+                  <div className="qty-controls">
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(item.id, -1)}
+                      disabled={qty <= 0}
+                    >
+                      −
+                    </button>
+                    <span className="qty-display">{qty}</span>
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(item.id, 1)}
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="item-subtotal">
+                    ₩{(qty * item.price).toLocaleString()}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="cart-total-bar">
+            <span>Total Price</span>
+            <span className="total-amount">₩{totalPrice.toLocaleString()}</span>
+          </div>
+        </div>
+      );
+    }
+    ReactDOM.createRoot(document.getElementById('challenge1-root')).render(<ShoppingCart />);
+
+    // --- Challenge 2: Counter with History & Undo ---
+    function Counter() {
+      const [count, setCount] = useState(0);
+      const [history, setHistory] = useState([0]);
+
+      function changeCount(delta) {
+        const newCount = count + delta;
+        setCount(newCount);
+        setHistory(prev => [...prev, newCount]);
+      }
+
+      function reset() {
+        if (count === 0 && history[history.length - 1] === 0) return;
+        setCount(0);
+        setHistory(prev => [...prev, 0]);
+      }
+
+      function undo() {
+        if (history.length <= 1) return;
+        const prevValue = history[history.length - 2];
+        setCount(prevValue);
+        setHistory(prev => prev.slice(0, -1));
+      }
+
+      const recentHistory = history.slice(-5);
+
+      return (
+        <div>
+          <div className="count-large">{count}</div>
+          <div className="counter-btn-row">
+            <button type="button" onClick={() => changeCount(-1)}>−1</button>
+            <button type="button" onClick={() => changeCount(1)}>+1</button>
+            <button type="button" className="btn-secondary" onClick={reset}>Reset</button>
+            <button
+              type="button"
+              className="btn-accent"
+              onClick={undo}
+              disabled={history.length <= 1}
+            >
+              ↩ Undo
+            </button>
+          </div>
+          <div className="history-card">
+            <h3>History (Last 5 values)</h3>
+            <div className="history-chips">
+              {recentHistory.map((val, idx) => (
+                <span
+                  key={idx}
+                  className={`history-chip ${idx === recentHistory.length - 1 ? 'current' : ''}`}
+                >
+                  {val}
+                </span>
+              ))}
+            </div>
+            <p className="raw-array-code">[{recentHistory.join(', ')}]</p>
+          </div>
+        </div>
+      );
+    }
+    ReactDOM.createRoot(document.getElementById('challenge2-root')).render(<Counter />);
+  </script>
+</body>
+</html>

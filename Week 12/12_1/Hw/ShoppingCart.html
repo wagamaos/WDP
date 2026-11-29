@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>Week 12_1 Homework — Shopping Cart Component</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #f4f7fb;
+      --primary: #ea580c;
+      --primary-hover: #c2410c;
+      --primary-light: #fff7ed;
+      --border: #dbe4f0;
+      --card-bg: #ffffff;
+      --text-muted: #64748b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 36px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #dbeafe, transparent 38rem), #f4f7fb;
+    }
+
+    main {
+      width: min(1200px, 100%);
+      margin: auto;
+    }
+
+    header {
+      margin-bottom: 28px;
+      text-align: center;
+    }
+    .eyebrow {
+      margin: 0;
+      color: var(--primary);
+      font-size: .75rem;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 8px 0;
+      color: #1e293b;
+      font-size: clamp(2rem, 5vw, 3rem);
+      line-height: 1.15;
+    }
+    header p:last-of-type {
+      color: var(--text-muted);
+      margin: 4px 0 0;
+    }
+    .back-nav {
+      margin-top: 10px;
+    }
+    .back-nav a {
+      color: #1d4ed8;
+      font-weight: 700;
+      text-decoration: none;
+      font-size: .95rem;
+    }
+    .back-nav a:hover {
+      text-decoration: underline;
+    }
+
+    /* Requirement Checklist Banner */
+    .req-banner {
+      margin-bottom: 24px;
+      padding: 16px 20px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 4px 18px rgba(30, 41, 59, 0.04);
+    }
+    .req-banner h3 {
+      margin: 0 0 10px;
+      font-size: .95rem;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .req-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px 16px;
+      font-size: .88rem;
+      color: #475569;
+    }
+    .req-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .check-icon {
+      color: #16a34a;
+      font-weight: 800;
+    }
+
+    /* Two-column layout */
+    .shopping-cart-app {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* Product Catalog */
+    .catalog-section h2, .cart-header h3 {
+      margin: 0 0 16px;
+      font-size: 1.35rem;
+      color: #1e293b;
+    }
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 18px;
+    }
+    .product-card {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #fff;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(30, 41, 59, 0.04);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .product-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px rgba(30, 41, 59, 0.08);
+    }
+    .product-image {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      background: #f1f5f9;
+      border-bottom: 1px solid #edf2f7;
+    }
+    .product-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .product-category {
+      font-size: .72rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    .product-title {
+      margin: 4px 0 6px;
+      font-size: 1.05rem;
+      color: #1e293b;
+      line-height: 1.3;
+    }
+    .product-desc {
+      margin: 0 0 14px;
+      font-size: .84rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      flex: 1;
+    }
+    .product-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .product-price {
+      font-size: 1.25rem;
+      font-weight: 850;
+      color: #0f172a;
+    }
+
+    /* Buttons */
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-add {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      padding: 8px 14px;
+      font-size: .88rem;
+    }
+    .btn-add:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.28);
+    }
+    .btn-remove {
+      background: #fee2e2;
+      color: #dc2626;
+      border: 1px solid #fca5a5;
+      font-weight: 700;
+      padding: 7px 12px;
+      font-size: .82rem;
+    }
+    .btn-remove:hover {
+      background: #fecaca;
+    }
+    .qty-badge {
+      font-size: .78rem;
+      color: var(--primary);
+      font-weight: 750;
+    }
+    .product-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Cart Sidebar */
+    .cart-sidebar {
+      position: sticky;
+      top: 24px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: #fff;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(30, 41, 59, 0.06);
+    }
+    .cart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 16px;
+    }
+    .cart-header h3 { margin: 0; }
+    .cart-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: .82rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 99px;
+    }
+
+    /* Empty state */
+    .empty-cart-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+    }
+    .empty-icon {
+      font-size: 2.8rem;
+      display: block;
+      margin-bottom: 8px;
+      opacity: 0.8;
+    }
+    .empty-cart-state p {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0 0 4px;
+      color: #1e293b;
+    }
+    .empty-cart-state small {
+      font-size: .85rem;
+    }
+
+    /* Cart items list */
+    .cart-items-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .cart-item-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid #f1f5f9;
+      border-radius: 12px;
+      background: #f8fafc;
+      animation: fadeIn 0.2s ease-out;
+    }
+    .cart-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #e2e8f0;
+      flex-shrink: 0;
+    }
+    .cart-item-details {
+      flex: 1;
+      min-width: 0;
+    }
+    .cart-item-name {
+      margin: 0 0 2px;
+      font-size: .92rem;
+      font-weight: 700;
+      color: #1e293b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cart-item-price-unit {
+      font-size: .78rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .quantity-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 2px 4px;
+    }
+    .qty-btn {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: .95rem;
+      font-weight: 800;
+      border-radius: 4px;
+    }
+    .qty-btn:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+    .qty-val {
+      min-width: 20px;
+      text-align: center;
+      font-weight: 800;
+      font-size: .88rem;
+      color: #0f172a;
+    }
+    .cart-item-end {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .cart-item-subtotal {
+      font-size: .98rem;
+      font-weight: 850;
+      color: var(--primary);
+    }
+    .btn-item-delete {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      background: transparent;
+      color: #94a3b8;
+      font-size: .85rem;
+      font-weight: 800;
+      border-radius: 4px;
+    }
+    .btn-item-delete:hover {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    /* Cart summary */
+    .cart-summary-box {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 2px dashed #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: .92rem;
+      color: var(--text-muted);
+    }
+    .total-line {
+      font-size: 1.15rem;
+      font-weight: 850;
+      color: #0f172a;
+      padding-top: 6px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .total-price {
+      color: var(--primary);
+      font-size: 1.45rem;
+    }
+    .btn-checkout {
+      width: 100%;
+      padding: 12px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1rem;
+      border-radius: 10px;
+      margin-top: 4px;
+    }
+    .btn-checkout:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 4px 16px rgba(234, 88, 12, 0.3);
+    }
+    .btn-clear-cart {
+      width: 100%;
+      padding: 8px;
+      background: #f1f5f9;
+      color: #64748b;
+      font-weight: 700;
+      font-size: .84rem;
+      border-radius: 8px;
+    }
+    .btn-clear-cart:hover {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 900px) {
+      .shopping-cart-app {
+        grid-template-columns: 1fr;
+      }
+      .cart-sidebar {
+        position: static;
+        order: -1; /* optionally keep cart top or bottom */
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Coursework · Week 12_1 Homework</p>
+      <h1>Interactive Shopping Cart</h1>
+      <p>State-driven product catalog with interactive cart sidebar, quantities, and computed total.</p>
+      <div class="back-nav">
+        <a href="../index.html">← Back to Week 12_1 Overview</a>
+      </div>
+    </header>
+
+    <!-- Assignment Requirement Verification -->
+    <div class="req-banner">
+      <h3>📋 Assignment Checklist</h3>
+      <div class="req-grid">
+        <div class="req-item"><span class="check-icon">✓</span> ShoppingCart with product list + cart panel</div>
+        <div class="req-item"><span class="check-icon">✓</span> At least 5 products (name, price, image URL)</div>
+        <div class="req-item"><span class="check-icon">✓</span> Add / Remove buttons (state: array of cart items)</div>
+        <div class="req-item"><span class="check-icon">✓</span> Cart sidebar with items &amp; computed total price</div>
+        <div class="req-item"><span class="check-icon">✓</span> Quantity controls (+ and − per item in state)</div>
+      </div>
+    </div>
+
+    <div id="shopping-cart-root"></div>
+  </main>
+
+  <!-- React 18 & Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const products = [
+      {
+        id: 1,
+        name: 'Wireless Headphones',
+        price: 199.99,
+        category: 'Audio',
+        imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&auto=format&fit=crop&q=80',
+        description: 'Active noise cancellation with 40-hour battery life and deep bass.'
+      },
+      {
+        id: 2,
+        name: 'Mechanical Keyboard',
+        price: 129.99,
+        category: 'Peripherals',
+        imageUrl: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=500&auto=format&fit=crop&q=80',
+        description: 'Custom tactile switches, RGB per-key backlighting, hot-swappable.'
+      },
+      {
+        id: 3,
+        name: 'Ergonomic Wireless Mouse',
+        price: 59.99,
+        category: 'Peripherals',
+        imageUrl: 'https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=500&auto=format&fit=crop&q=80',
+        description: 'Contoured natural grip, ultra-precise 4000 DPI optical sensor.'
+      },
+      {
+        id: 4,
+        name: 'Ultra-Wide Curved Monitor',
+        price: 349.99,
+        category: 'Displays',
+        imageUrl: 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=500&auto=format&fit=crop&q=80',
+        description: '34-inch 144Hz WQHD 1500R curved display with HDR support.'
+      },
+      {
+        id: 5,
+        name: 'Minimalist Desk Mat',
+        price: 24.99,
+        category: 'Accessories',
+        imageUrl: 'https://images.unsplash.com/photo-1629429408209-1f912961dbd8?w=500&auto=format&fit=crop&q=80',
+        description: 'Water-resistant vegan leather surface with non-slip base.'
+      },
+      {
+        id: 6,
+        name: 'USB-C Multi-Port Hub',
+        price: 49.99,
+        category: 'Accessories',
+        imageUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&auto=format&fit=crop&q=80',
+        description: '7-in-1 adapter with 4K HDMI, 100W Power Delivery, SD card slot.'
+      }
+    ];
+
+    function ShoppingCart() {
+      // 1. State: array of cart items [{ id, quantity }]
+      const [cart, setCart] = useState([]);
+
+      function isInCart(productId) {
+        return cart.some(item => item.id === productId);
+      }
+
+      function getQuantity(productId) {
+        const item = cart.find(i => i.id === productId);
+        return item ? item.quantity : 0;
+      }
+
+      // Add to Cart: pushes new item or increments existing
+      function addToCart(productId) {
+        setCart(prev => {
+          const existing = prev.find(item => item.id === productId);
+          if (existing) {
+            return prev.map(item =>
+              item.id === productId
+                ? { ...item, quantity: item.quantity + 1 }
+                : item
+            );
+          }
+          return [...prev, { id: productId, quantity: 1 }];
+        });
+      }
+
+      // Remove from Cart completely
+      function removeFromCart(productId) {
+        setCart(prev => prev.filter(item => item.id !== productId));
+      }
+
+      // Quantity controls (+ and - per item)
+      function updateQuantity(productId, delta) {
+        setCart(prev =>
+          prev
+            .map(item => {
+              if (item.id === productId) {
+                const newQty = item.quantity + delta;
+                return newQty > 0 ? { ...item, quantity: newQty } : null;
+              }
+              return item;
+            })
+            .filter(Boolean)
+        );
+      }
+
+      function clearCart() {
+        setCart([]);
+      }
+
+      // Computed total price from state
+      const totalPrice = cart.reduce((sum, cartItem) => {
+        const product = products.find(p => p.id === cartItem.id);
+        return sum + (product ? product.price * cartItem.quantity : 0);
+      }, 0);
+
+      const totalItemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+      return (
+        <div className="shopping-cart-app">
+          {/* Product Catalog Grid */}
+          <section className="catalog-section" aria-labelledby="catalog-heading">
+            <h2 id="catalog-heading">Products ({products.length} Items)</h2>
+            <div className="product-grid">
+              {products.map(product => {
+                const inCart = isInCart(product.id);
+                const qty = getQuantity(product.id);
+
+                return (
+                  <article key={product.id} className="product-card">
+                    <img
+                      src={product.imageUrl}
+                      alt={product.name}
+                      className="product-image"
+                      loading="lazy"
+                      onError={(e) => {
+                        e.target.src = 'https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=500&auto=format&fit=crop&q=80';
+                      }}
+                    />
+                    <div className="product-body">
+                      <span className="product-category">{product.category}</span>
+                      <h3 className="product-title">{product.name}</h3>
+                      <p className="product-desc">{product.description}</p>
+                      <div className="product-footer">
+                        <span className="product-price">${product.price.toFixed(2)}</span>
+                        <div className="product-actions">
+                          {inCart ? (
+                            <>
+                              <button
+                                type="button"
+                                className="btn-remove"
+                                onClick={() => removeFromCart(product.id)}
+                              >
+                                Remove
+                              </button>
+                              <span className="qty-badge">({qty} in cart)</span>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn-add"
+                              onClick={() => addToCart(product.id)}
+                            >
+                              + Add to Cart
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Cart Sidebar Panel */}
+          <aside className="cart-sidebar" aria-labelledby="cart-heading">
+            <div className="cart-header">
+              <h3 id="cart-heading">Cart Sidebar</h3>
+              <span className="cart-badge">{totalItemsCount} items</span>
+            </div>
+
+            {cart.length === 0 ? (
+              <div className="empty-cart-state">
+                <span className="empty-icon">🛒</span>
+                <p>Your cart is empty.</p>
+                <small>Select products from the catalog to add them to your cart.</small>
+              </div>
+            ) : (
+              <>
+                <ul className="cart-items-list" aria-label="Cart items">
+                  {cart.map(cartItem => {
+                    const product = products.find(p => p.id === cartItem.id);
+                    if (!product) return null;
+                    const subtotal = product.price * cartItem.quantity;
+
+                    return (
+                      <li key={cartItem.id} className="cart-item-row">
+                        <img
+                          src={product.imageUrl}
+                          alt={product.name}
+                          className="cart-thumb"
+                          onError={(e) => {
+                            e.target.src = 'https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=80&auto=format&fit=crop&q=80';
+                          }}
+                        />
+                        <div className="cart-item-details">
+                          <h4 className="cart-item-name">{product.name}</h4>
+                          <div className="cart-item-price-unit">${product.price.toFixed(2)} each</div>
+                          <div className="quantity-controls">
+                            <button
+                              type="button"
+                              className="qty-btn"
+                              onClick={() => updateQuantity(product.id, -1)}
+                              aria-label={`Decrease quantity of ${product.name}`}
+                            >
+                              −
+                            </button>
+                            <span className="qty-val">{cartItem.quantity}</span>
+                            <button
+                              type="button"
+                              className="qty-btn"
+                              onClick={() => updateQuantity(product.id, 1)}
+                              aria-label={`Increase quantity of ${product.name}`}
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                        <div className="cart-item-end">
+                          <span className="cart-item-subtotal">${subtotal.toFixed(2)}</span>
+                          <button
+                            type="button"
+                            className="btn-item-delete"
+                            onClick={() => removeFromCart(product.id)}
+                            aria-label={`Remove ${product.name} from cart`}
+                            title="Remove item"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                <div className="cart-summary-box">
+                  <div className="summary-line">
+                    <span>Subtotal</span>
+                    <span>${totalPrice.toFixed(2)}</span>
+                  </div>
+                  <div className="summary-line">
+                    <span>Shipping</span>
+                    <span style={{ color: '#16a34a', fontWeight: '700' }}>FREE</span>
+                  </div>
+                  <div className="summary-line total-line">
+                    <span>Total Price</span>
+                    <span className="total-price">${totalPrice.toFixed(2)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-checkout"
+                    onClick={() => alert(`🎉 Order placed successfully!\nTotal: $${totalPrice.toFixed(2)}`)}
+                  >
+                    Proceed to Checkout (${totalPrice.toFixed(2)})
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-clear-cart"
+                    onClick={clearCart}
+                  >
+                    Clear All Items
+                  </button>
+                </div>
+              </>
+            )}
+          </aside>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('shopping-cart-root')).render(<ShoppingCart />);
+  </script>
+</body>
+</html>
