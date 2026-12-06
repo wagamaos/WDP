@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 14_1 Challenge — The Three-State Fetch Pattern</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 16px/1.6 system-ui, -apple-system, sans-serif;
+      color: #e2e8f0;
+      background: #0b1324;
+      --accent: #22d3ee;
+      --accent-dark: #0891b2;
+      --panel: #111c33;
+      --border: #253453;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 36px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #0e74903b, transparent 38rem), #0b1324;
+    }
+    main { width: min(1040px, 100%); margin: auto; }
+    header { margin-bottom: 24px; }
+    .eyebrow {
+      margin: 0;
+      color: var(--accent);
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 6px 0 0;
+      color: #06b6d4;
+      font-size: clamp(1.85rem, 5vw, 2.75rem);
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 6px;
+    }
+    .subtitle {
+      margin: 10px 0 0;
+      color: #94a3b8;
+      font-size: .95rem;
+    }
+
+    /* Slide-inspired diagram + live demo grid */
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .code-block {
+      margin: 0;
+      font: .79rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #cbd5e1;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .pattern-title {
+      margin: 0 0 14px;
+      color: #94a3b8;
+      font-size: .85rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .state-pill {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 800;
+      text-align: center;
+      font-size: .92rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .state-pill.dim { opacity: 0.48; }
+    .state-pill.active {
+      opacity: 1;
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 3px #ffffff55;
+    }
+    .pill-loading { background: #ea7824; color: #fff; }
+    .pill-data { background: #1ea668; color: #fff; }
+    .pill-error { background: #e25164; color: #fff; }
+    .arrow-down {
+      text-align: center;
+      color: #38bdf8;
+      font-size: 1.25rem;
+      font-weight: 900;
+      margin: 6px 0;
+    }
+    .branch-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .reset-note {
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: .88rem;
+      line-height: 1.45;
+    }
+    .reset-note strong { display: block; margin-bottom: 4px; color: #0f172a; }
+    .reset-note code {
+      color: #0e7490;
+      font-weight: 700;
+      font-family: ui-monospace, monospace;
+    }
+
+    /* Live Playground */
+    .live-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .live-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .live-header h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      color: #f8fafc;
+    }
+    .controls-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 210px;
+      min-height: 42px;
+      padding: 8px 14px;
+      border: 1.5px solid #334155;
+      border-radius: 9px;
+      background: #0b1324;
+      color: #f8fafc;
+      font: inherit;
+    }
+    input[type="text"]:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+    }
+    button {
+      min-height: 42px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: 9px;
+      background: #06b6d4;
+      color: #082f49;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    button:hover { background: #22d3ee; }
+    button.preset {
+      min-height: 34px;
+      padding: 4px 12px;
+      font-size: .84rem;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+    button.preset:hover {
+      background: #334155;
+      color: #fff;
+    }
+    button.preset.bad {
+      border-color: #7f1d1d;
+      color: #fca5a5;
+    }
+    .preset-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 18px;
+      font-size: .84rem;
+      color: #94a3b8;
+    }
+
+    /* Three-state render outputs */
+    .spinner-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 34px 20px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px dashed #ea782480;
+      color: #fdba74;
+      font-weight: 700;
+    }
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border: 3px solid #fdba7433;
+      border-top-color: #ea7824;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      padding: 18px 20px;
+      border-radius: 12px;
+      background: #450a0a;
+      border: 1px solid #ef444480;
+      color: #fecaca;
+      font-weight: 650;
+    }
+
+    .repo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .repo-card {
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid #253453;
+      transition: border-color 0.15s ease;
+    }
+    .repo-card:hover { border-color: #1ea668; }
+    .repo-card h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      word-break: break-word;
+    }
+    .repo-card h3 a {
+      color: #38bdf8;
+      text-decoration: none;
+    }
+    .repo-card h3 a:hover { text-decoration: underline; }
+    .repo-card p {
+      margin: 0 0 12px;
+      color: #94a3b8;
+      font-size: .84rem;
+      flex: 1;
+    }
+    .repo-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: .78rem;
+      font-weight: 700;
+      color: #6ee7b7;
+      padding-top: 8px;
+      border-top: 1px solid #1e293b;
+    }
+
+    @media (max-width: 860px) {
+      .top-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Week 14_1 · Challenge (Web Programming K0126_002)</p>
+      <h1>The Three-State Fetch Pattern</h1>
+      <p class="subtitle">Managing <code>loading</code>, <code>error</code>, and <code>repos</code> data states cleanly with <code>AbortController</code> cleanup and top-of-effect resets.</p>
+    </header>
+
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function Spinner() {
+      return (
+        <div className="spinner-box" role="status" aria-live="polite">
+          <span className="spinner" aria-hidden="true" />
+          <span>&lt;Spinner /&gt; — Fetching repositories…</span>
+        </div>
+      );
+    }
+
+    function ErrorMessage({ message }) {
+      return (
+        <div className="error-box" role="alert">
+          <strong>&lt;ErrorMessage /&gt;:</strong> {message}
+        </div>
+      );
+    }
+
+    function RepoGrid({ repos }) {
+      if (repos.length === 0) {
+        return <p style={{ color: '#94a3b8' }}>No public repositories found.</p>;
+      }
+
+      return (
+        <div className="repo-grid">
+          {repos.slice(0, 12).map(repo => (
+            <article key={repo.id} className="repo-card">
+              <h3>
+                <a href={repo.html_url} target="_blank" rel="noopener noreferrer">
+                  {repo.name} ↗
+                </a>
+              </h3>
+              <p>{repo.description || 'No description provided.'}</p>
+              <div className="repo-meta">
+                <span>{repo.language || 'Other'}</span>
+                <span>★ {repo.stargazers_count}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      );
+    }
+
+    function ProjectList({ username, onStateChange }) {
+      const [repos, setRepos]     = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [error, setError]     = useState(null);
+
+      useEffect(() => {
+        const controller = new AbortController();
+        setLoading(true);
+        setError(null); // reset before each fetch
+        onStateChange('loading');
+
+        fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated`, {
+          signal: controller.signal
+        })
+          .then(res => {
+            if (!res.ok) throw new Error(`${res.status}: ${res.statusText || 'Request failed'}`);
+            return res.json();
+          })
+          .then(data => {
+            setRepos(data);
+            setLoading(false);
+            onStateChange('data');
+          })
+          .catch(err => {
+            if (err.name !== 'AbortError') {
+              setError(err.message);
+              setLoading(false);
+              onStateChange('error');
+            }
+          });
+
+        return () => controller.abort(); // cleanup
+      }, [username]);
+
+      if (loading) return <Spinner />;
+      if (error)   return <ErrorMessage message={error} />;
+      return <RepoGrid repos={repos} />;
+    }
+
+    function App() {
+      const [input, setInput] = useState('wagamaos');
+      const [username, setUsername] = useState('wagamaos');
+      const [phase, setPhase] = useState('loading');
+
+      function handleSubmit(e) {
+        e.preventDefault();
+        if (!input.trim()) return;
+        setUsername(input.trim());
+      }
+
+      function selectPreset(user) {
+        setInput(user);
+        setUsername(user);
+      }
+
+      return (
+        <div>
+          {/* Reference Slide Panel */}
+          <div className="top-grid">
+            <div className="panel">
+              <pre className="code-block"><code>{`function ProjectList({ username }) {
+  const [repos,   setRepos]   = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error,   setError]   = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);  // reset before each fetch
+    fetch(\`https://api.github.com/users/\${username}/repos\`,
+      { signal: controller.signal })
+      .then(res => {
+        if (!res.ok) throw new Error(\`\${res.status}: \${res.statusText}\`);
+        return res.json();
+      })
+      .then(data => { setRepos(data); setLoading(false); })
+      .catch(err => {
+        if (err.name !== 'AbortError') {
+          setError(err.message); setLoading(false);
+        }
+      });
+    return () => controller.abort(); // cleanup
+  }, [username]);
+  if (loading) return <Spinner />;
+  if (error)   return <ErrorMessage message={error} />;
+  return <RepoGrid repos={repos} />;
+}`}</code></pre>
+            </div>
+
+            <div className="panel">
+              <p className="pattern-title">Three-State Pattern (Live State)</p>
+              <div className={`state-pill pill-loading ${phase === 'loading' ? 'active' : 'dim'}`}>
+                loading → &lt;Spinner /&gt;
+              </div>
+              <div className="arrow-down">↓</div>
+              <div className="branch-row">
+                <div className={`state-pill pill-data ${phase === 'data' ? 'active' : 'dim'}`}>
+                  data → &lt;RepoGrid /&gt;
+                </div>
+                <div className={`state-pill pill-error ${phase === 'error' ? 'active' : 'dim'}`}>
+                  error → &lt;ErrorMessage /&gt;
+                </div>
+              </div>
+              <div className="reset-note">
+                <strong>Reset at the top of the effect</strong>
+                <code>setLoading(true); setError(null);</code>: otherwise an old error sticks around when <code>username</code> changes.
+              </div>
+            </div>
+          </div>
+
+          {/* Live Demo */}
+          <section className="live-card">
+            <div className="live-header">
+              <h2>▶ Run it live: <code>&lt;ProjectList username="{username}" /&gt;</code></h2>
+            </div>
+
+            <form className="controls-form" onSubmit={handleSubmit}>
+              <input
+                type="text"
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                placeholder="Enter a GitHub username…"
+                aria-label="GitHub username"
+              />
+              <button type="submit">Fetch Repos</button>
+            </form>
+
+            <div className="preset-row">
+              <span>Quick test:</span>
+              <button type="button" className="preset" onClick={() => selectPreset('wagamaos')}>
+                wagamaos
+              </button>
+              <button type="button" className="preset" onClick={() => selectPreset('facebook')}>
+                facebook
+              </button>
+              <button type="button" className="preset bad" onClick={() => selectPreset('user-does-not-exist-999999')}>
+                Trigger 404 Error
+              </button>
+            </div>
+
+            <ProjectList username={username} onStateChange={setPhase} />
+          </section>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

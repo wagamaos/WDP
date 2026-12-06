@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 14_1 — Exercise 1: Why useEffect Cannot Be async</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #f4f7fb;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --border: #dbe4f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #ccfbf1, transparent 38rem), #f4f7fb;
+    }
+    main { width: min(760px, 100%); margin: auto; }
+    header { margin-bottom: 24px; text-align: center; }
+    .eyebrow { margin: 0; color: var(--primary); font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; color: #1e293b; font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.2; }
+    .card {
+      padding: 28px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 12px 30px #1e293b0d;
+      margin-bottom: 20px;
+    }
+    .question-box {
+      margin-top: 0;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    .answer-points {
+      padding-left: 20px;
+      color: #334155;
+    }
+    .answer-points li { margin-bottom: 8px; }
+    .code-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .code-panel {
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid #e2e8f0;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    .code-panel.bad { border-top: 4px solid #ef4444; }
+    .code-panel.good { border-top: 4px solid #10b981; }
+    .code-label {
+      display: inline-block;
+      margin-bottom: 8px;
+      font-size: .78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .bad .code-label { color: #fca5a5; }
+    .good .code-label { color: #6ee7b7; }
+    pre {
+      margin: 0;
+      font: .82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+    .demo-area {
+      margin-top: 20px;
+      padding: 20px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    button {
+      padding: 8px 16px;
+      border: 1px solid var(--primary);
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.sec {
+      background: #fff;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+    button.sec:hover { background: #f1f5f9; }
+    .sim-output {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: .92rem;
+      font-family: ui-monospace, monospace;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+    }
+    .sim-output.warn { border-left: 4px solid #ef4444; background: #fef2f2; color: #991b1b; }
+    .sim-output.ok { border-left: 4px solid #10b981; background: #ecfdf5; color: #065f46; }
+    @media (max-width: 680px) {
+      .code-compare { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Week 14_1 · Exercise 1</p>
+      <h1>Why <code>useEffect</code> Cannot Be <code>async</code></h1>
+    </header>
+
+    <section class="card">
+      <p class="question-box">
+        <strong>Question:</strong> Why can't you mark the <code>useEffect</code> callback itself as <code>async</code>?
+      </p>
+
+      <ul class="answer-points">
+        <li><strong><code>async</code> functions always return a Promise:</strong> In JavaScript, any function marked <code>async</code> implicitly wraps its return value inside a <code>Promise</code>.</li>
+        <li><strong><code>useEffect</code> expects only <code>undefined</code> or a cleanup function:</strong> React checks the return value of the effect callback. If a function is returned, React stores it and calls it before the next effect or when the component unmounts.</li>
+        <li><strong>A Promise is not a valid cleanup function:</strong> Returning a <code>Promise</code> breaks the cleanup contract (React logs a warning in development: <em>"Effect callbacks are synchronous to prevent race conditions"</em>) and prevents you from returning a synchronous cleanup function like <code>() =&gt; controller.abort()</code>.</li>
+        <li><strong>Correct solution:</strong> Keep the <code>useEffect</code> callback synchronous, define an <code>async</code> function <em>inside</em> it, invoke it immediately, and return a synchronous cleanup function.</li>
+      </ul>
+
+      <div class="code-compare">
+        <div class="code-panel bad">
+          <span class="code-label">✗ Wrong — Callback is async</span>
+          <pre><code>useEffect(async () => {
+  const res = await fetch(url);
+  const data = await res.json();
+  setData(data);
+  // Implicitly returns a Promise!
+}, []);</code></pre>
+        </div>
+        <div class="code-panel good">
+          <span class="code-label">✓ Correct — Inner async function</span>
+          <pre><code>useEffect(() => {
+  const ctrl = new AbortController();
+  async function load() {
+    const res = await fetch(url, { signal: ctrl.signal });
+    setData(await res.json());
+  }
+  load();
+  return () => ctrl.abort(); // Cleanup!
+}, []);</code></pre>
+        </div>
+      </div>
+
+      <div class="demo-area" id="root"></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    function ReturnValueSimulator() {
+      const [mode, setMode] = useState('good');
+      const [postTitle, setPostTitle] = useState('');
+      const [status, setStatus] = useState('Idle');
+
+      useEffect(() => {
+        const controller = new AbortController();
+        setStatus('Fetching with inner async function…');
+
+        async function fetchData() {
+          try {
+            const res = await fetch('https://jsonplaceholder.typicode.com/posts/1', {
+              signal: controller.signal
+            });
+            const data = await res.json();
+            setPostTitle(data.title);
+            setStatus('Loaded cleanly with synchronous cleanup ready.');
+          } catch (err) {
+            if (err.name !== 'AbortError') setStatus('Error: ' + err.message);
+          }
+        }
+
+        fetchData();
+        return () => controller.abort();
+      }, []);
+
+      const asyncCallbackExample = async () => 'cleanup';
+      const syncCallbackExample = () => () => 'cleanup';
+
+      const asyncResult = asyncCallbackExample();
+      const syncResult = syncCallbackExample();
+
+      return (
+        <div>
+          <h3 style={{ margin: '0 0 10px', fontSize: '1rem' }}>Interactive Return-Value Inspector</h3>
+          <div className="btn-row">
+            <button
+              type="button"
+              className={mode === 'bad' ? '' : 'sec'}
+              onClick={() => setMode('bad')}
+            >
+              Inspect async () =&gt; &#123;...&#125;
+            </button>
+            <button
+              type="button"
+              className={mode === 'good' ? '' : 'sec'}
+              onClick={() => setMode('good')}
+            >
+              Inspect sync () =&gt; &#123; async function ... &#125;
+            </button>
+          </div>
+
+          {mode === 'bad' ? (
+            <div className="sim-output warn">
+              <strong>typeof returnValue:</strong> "{typeof asyncResult}" ({String(asyncResult)})<br />
+              <strong>isFunction?</strong> {String(typeof asyncResult === 'function')} — React cannot invoke a Promise during unmount cleanup!
+            </div>
+          ) : (
+            <div className="sim-output ok">
+              <strong>typeof returnValue:</strong> "{typeof syncResult}" (Cleanup Function)<br />
+              <strong>Live Inner Async Fetch Result:</strong> "{postTitle || status}"
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<ReturnValueSimulator />);
+  </script>
+</body>
+</html>

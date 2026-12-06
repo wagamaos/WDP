@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 14_1 — Exercise 3: JSON.parse(text) vs response.json()</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #f4f7fb;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --border: #dbe4f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #ccfbf1, transparent 38rem), #f4f7fb;
+    }
+    main { width: min(780px, 100%); margin: auto; }
+    header { margin-bottom: 24px; text-align: center; }
+    .eyebrow { margin: 0; color: var(--primary); font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; color: #1e293b; font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.2; }
+    .card {
+      padding: 28px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 12px 30px #1e293b0d;
+    }
+    .question-box {
+      margin-top: 0;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+      color: #475569;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: .92rem;
+    }
+    th, td {
+      padding: 11px 12px;
+      border: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 800;
+    }
+    .demo-area {
+      margin-top: 20px;
+      padding: 20px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .split-demo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .demo-col {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .demo-col h3 { margin: 0 0 8px; font-size: 1rem; color: #0f172a; }
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font: .85rem/1.4 ui-monospace, monospace;
+      margin-bottom: 10px;
+    }
+    button {
+      padding: 8px 14px;
+      border: 1px solid var(--primary);
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font: inherit;
+      font-size: .88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    pre.result {
+      margin: 10px 0 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font: .8rem/1.45 ui-monospace, monospace;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+    @media (max-width: 680px) {
+      .split-demo { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Week 14_1 · Exercise 3</p>
+      <h1><code>JSON.parse(text)</code> vs <code>response.json()</code></h1>
+    </header>
+
+    <section class="card">
+      <p class="question-box">
+        <strong>Question:</strong> What is the difference between <code>JSON.parse(text)</code> and <code>response.json()</code>?
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th><code>JSON.parse(text)</code></th>
+            <th><code>response.json()</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Input</strong></td>
+            <td>Takes a plain <strong>JSON string</strong> already in memory.</td>
+            <td>Called on a Fetch <code>Response</code> object; reads its <strong>ReadableStream</strong> body.</td>
+          </tr>
+          <tr>
+            <td><strong>Execution</strong></td>
+            <td><strong>Synchronous</strong> — returns the parsed JS value immediately.</td>
+            <td><strong>Asynchronous</strong> — returns a <strong>Promise</strong> that resolves to the parsed JS value (requires <code>await</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>Body consumption</strong></td>
+            <td>Does not touch any network stream; can be called repeatedly on the same string.</td>
+            <td>Consumes the response stream (can only be read once unless <code>response.clone()</code> is used).</td>
+          </tr>
+          <tr>
+            <td><strong>Error behavior</strong></td>
+            <td>Throws a <code>SyntaxError</code> immediately on invalid JSON.</td>
+            <td>Returns a rejected <code>Promise</code> with a <code>SyntaxError</code> (or network/stream error).</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="demo-area" id="root"></div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    function JsonComparisonDemo() {
+      const [rawText, setRawText] = useState('{"id": 1, "course": "Web Programming"}');
+      const [syncOutput, setSyncOutput] = useState('Click "Run JSON.parse()" to test synchronously.');
+      const [asyncOutput, setAsyncOutput] = useState('Click "Run response.json()" to test Fetch stream Promise.');
+
+      function runSyncParse() {
+        try {
+          const parsed = JSON.parse(rawText);
+          setSyncOutput(`Synchronous return value:\n${JSON.stringify(parsed, null, 2)}`);
+        } catch (err) {
+          setSyncOutput(`Immediate SyntaxError: ${err.message}`);
+        }
+      }
+
+      async function runAsyncResponseJson() {
+        setAsyncOutput('Step 1: fetch() returned Response object...\nStep 2: awaiting response.json() Promise...');
+        try {
+          const res = await fetch('https://jsonplaceholder.typicode.com/posts/1');
+          const promise = res.json();
+          const isPromise = promise instanceof Promise;
+          const data = await promise;
+          setAsyncOutput(
+            `res.json() instanceof Promise: ${isPromise}\n` +
+            `res.bodyUsed after await: ${res.bodyUsed}\n` +
+            `Resolved title: "${data.title}"`
+          );
+        } catch (err) {
+          setAsyncOutput(`Rejected Promise: ${err.message}`);
+        }
+      }
+
+      return (
+        <div className="split-demo">
+          <div className="demo-col">
+            <h3>1. Synchronous <code>JSON.parse(text)</code></h3>
+            <textarea
+              rows={3}
+              value={rawText}
+              onChange={e => setRawText(e.target.value)}
+            />
+            <button type="button" onClick={runSyncParse}>Run JSON.parse()</button>
+            <pre className="result">{syncOutput}</pre>
+          </div>
+
+          <div className="demo-col">
+            <h3>2. Asynchronous <code>response.json()</code></h3>
+            <p style={{ margin: '0 0 12px', fontSize: '.86rem', color: '#475569' }}>
+              Fetches <code>/posts/1</code>, checks that <code>res.json()</code> returns a <code>Promise</code>, and inspects <code>res.bodyUsed</code>.
+            </p>
+            <button type="button" onClick={runAsyncResponseJson}>Run response.json()</button>
+            <pre className="result">{asyncOutput}</pre>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<JsonComparisonDemo />);
+  </script>
+</body>
+</html>
