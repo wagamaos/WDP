@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Node.js source code for the Week 14-2 Student Grade Calculator.">
+  <title>Student Grade Calculator Challenge | Week 14-2</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+    }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: 36px 20px; }
+    main { width: min(950px, 100%); margin: auto; }
+    nav { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    nav a { color: #0f766e; font-weight: 750; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    .eyebrow { margin: 0 0 8px; color: #0f766e; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; color: #142033; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.15; }
+    .intro { margin: 12px 0 22px; color: #65718a; }
+    .code-card { overflow: hidden; border: 1px solid #263449; border-radius: 16px; background: #101827; box-shadow: 0 16px 38px #1720331a; }
+    .code-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid #263449; color: #cbd5e1; font-size: .85rem; }
+    .language { color: #5eead4; font-weight: 750; }
+    pre { margin: 0; padding: 22px; overflow: auto; color: #e2e8f0; font: .85rem/1.7 "Cascadia Code", Consolas, monospace; tab-size: 2; }
+    code { font: inherit; }
+    .run-note { margin: 18px 0 0; padding: 16px 18px; border: 1px solid #dbe4f0; border-radius: 12px; background: #fff; color: #475569; }
+    .run-note code { padding: 2px 6px; border-radius: 5px; background: #eef2f7; color: #142033; }
+    @media (max-width: 600px) { body { padding: 24px 14px; } pre { padding: 16px; font-size: .78rem; } }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Homework pages">
+      <a href="grades.html">← Calculator interface</a>
+      <a href="students.json" download>Download students.json ↓</a>
+    </nav>
+    <header>
+      <p class="eyebrow">Week 14-2 · Challenge</p>
+      <h1>How the CLI works</h1>
+      <p class="intro">The Node.js version reads <code>students.json</code>, validates each record, and prints every student's average in the terminal.</p>
+    </header>
+    <section class="code-card" aria-label="Node.js source code">
+      <div class="code-toolbar">
+        <span>grades.js</span>
+        <span class="language">JavaScript · CommonJS</span>
+      </div>
+      <pre><code>const fs = require('fs');
+const path = require('path');
+
+const studentsPath = path.join(__dirname, 'students.json');
+
+function readStudents() {
+  let contents;
+
+  try {
+    contents = fs.readFileSync(studentsPath, 'utf8');
+  } catch (error) {
+    throw new Error(`Could not read students.json: ${error.message}`);
+  }
+
+  let students;
+  try {
+    students = JSON.parse(contents);
+  } catch (error) {
+    throw new Error(`students.json is not valid JSON: ${error.message}`);
+  }
+
+  if (!Array.isArray(students) || students.length === 0) {
+    throw new Error('students.json must contain a non-empty array of students.');
+  }
+
+  students.forEach((student, index) => {
+    if (!student || typeof student.name !== 'string' || !student.name.trim()) {
+      throw new Error(`Student ${index + 1} must have a non-empty name.`);
+    }
+
+    if (
+      !Array.isArray(student.scores) ||
+      student.scores.length !== 3 ||
+      student.scores.some((score) => !Number.isFinite(score) || score &lt; 0 || score &gt; 100)
+    ) {
+      throw new Error(`Student ${index + 1} must have exactly three scores from 0 to 100.`);
+    }
+  });
+
+  return students;
+}
+
+function calculateAverage(scores) {
+  return scores.reduce((total, score) =&gt; total + score, 0) / scores.length;
+}
+
+try {
+  const students = readStudents();
+
+  console.log('Student Grade Calculator');
+  console.log('------------------------');
+  students.forEach((student) =&gt; {
+    console.log(`${student.name.trim()}: ${calculateAverage(student.scores).toFixed(2)}%`);
+  });
+} catch (error) {
+  console.error(`Error: ${error.message}`);
+  process.exitCode = 1;
+}</code></pre>
+    </section>
+    <p class="run-note">To run the command-line version from this folder: <code>node grades.js</code></p>
+  </main>
+</body>
+</html>

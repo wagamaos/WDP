@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Aiko Tanaka",
+    "scores": [88, 92, 85]
+  },
+  {
+    "name": "Benjamin Lee",
+    "scores": [76, 84, 80]
+  },
+  {
+    "name": "Chloe Nguyen",
+    "scores": [95, 91, 98]
+  },
+  {
+    "name": "Daniel Kim",
+    "scores": [70, 78, 82]
+  },
+  {
+    "name": "Emma Chen",
+    "scores": [89, 86, 93]
+  }
+]

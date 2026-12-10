@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A browser interface for the Week 14-2 Student Grade Calculator.">
+  <title>Student Grade Calculator | Week 14-2</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+      --muted: #65718a;
+      --line: #e2e8f0;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 36px 20px;
+      background: radial-gradient(ellipse at 12% 0%, #ccfbf1 0, transparent 34rem), #f3f6fb;
+    }
+    main { width: min(1050px, 100%); margin: 0 auto; }
+    .topline { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 30px; }
+    .brand { color: var(--teal); font-weight: 800; letter-spacing: .04em; }
+    .topline a { color: var(--teal-dark); font-weight: 700; text-decoration: none; }
+    .topline a:hover { text-decoration: underline; }
+    .hero { margin-bottom: 26px; }
+    .eyebrow { margin: 0 0 8px; color: var(--teal); font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; color: #142033; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+    .intro { max-width: 680px; margin: 12px 0 0; color: var(--muted); }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 18px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+    }
+    .toolbar p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .button, .file-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 9px 15px;
+      border: 1px solid var(--teal);
+      border-radius: 10px;
+      background: var(--teal);
+      color: #fff;
+      font: inherit;
+      font-size: .9rem;
+      font-weight: 750;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .button:hover, .file-button:hover { background: var(--teal-dark); }
+    .button.secondary { border-color: var(--line); background: #fff; color: #334155; }
+    .button.secondary:hover { border-color: #94a3b8; background: #f8fafc; }
+    .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+    .file-input:focus-visible + .file-button { outline: 3px solid #99f6e4; outline-offset: 3px; }
+    .status { min-height: 24px; margin: 0 0 14px; color: var(--muted); font-size: .9rem; }
+    .status.error { color: #b42318; font-weight: 650; }
+    .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .summary-card, .results {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 8px 24px #17203308;
+    }
+    .summary-card { padding: 18px 20px; }
+    .summary-label { display: block; color: var(--muted); font-size: .83rem; font-weight: 650; }
+    .summary-value { display: block; margin-top: 6px; color: #142033; font-size: 1.65rem; font-weight: 800; }
+    .results { overflow: hidden; }
+    .results-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+    .results-heading h2 { margin: 0; font-size: 1.1rem; }
+    .results-heading span { color: var(--muted); font-size: .85rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 14px 18px; border-bottom: 1px solid #edf0f5; white-space: nowrap; }
+    th { color: var(--muted); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
+    td { font-size: .92rem; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .student-name { font-weight: 750; }
+    .average { color: var(--teal-dark); font-weight: 800; }
+    .score-track { width: 100px; height: 7px; margin-top: 5px; overflow: hidden; border-radius: 99px; background: #e6f4f1; }
+    .score-fill { height: 100%; border-radius: inherit; background: #14b8a6; }
+    footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 20px; color: var(--muted); font-size: .85rem; }
+    footer a { color: var(--teal-dark); font-weight: 700; }
+    @media (max-width: 650px) {
+      body { padding: 24px 14px; }
+      .summary { grid-template-columns: 1fr; gap: 10px; }
+      .summary-card { padding: 14px 16px; }
+      .summary-value { font-size: 1.35rem; }
+      .toolbar, .results-heading { align-items: flex-start; }
+      .actions { width: 100%; }
+      .button, .file-button { flex: 1; }
+      th, td { padding: 12px; }
+      footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav class="topline" aria-label="Homework pages">
+      <span class="brand">WEEK 14-2 · NODE.JS</span>
+      <a href="code.html">View Node.js code <span aria-hidden="true">→</span></a>
+    </nav>
+
+    <header class="hero">
+      <p class="eyebrow">Challenge · Node.js</p>
+      <h1>Student Grade Calculator</h1>
+      <p class="intro">Load the class score file to see each student's average, compare results, and get a quick class overview.</p>
+    </header>
+
+    <section class="toolbar" aria-label="Student data controls">
+      <p>Use the included <strong>students.json</strong> file or choose another JSON file with the same format.</p>
+      <div class="actions">
+        <input class="file-input" id="students-file" type="file" accept=".json,application/json">
+        <label class="file-button" for="students-file">Choose JSON file</label>
+        <button class="button secondary" id="reset-demo" type="button">Load sample students</button>
+      </div>
+    </section>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <section class="summary" aria-label="Class summary">
+      <article class="summary-card">
+        <span class="summary-label">Students</span>
+        <strong class="summary-value" id="student-count">—</strong>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Class average</span>
+        <strong class="summary-value" id="class-average">—</strong>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Top student</span>
+        <strong class="summary-value" id="top-student">—</strong>
+      </article>
+    </section>
+
+    <section class="results" aria-labelledby="results-title">
+      <div class="results-heading">
+        <h2 id="results-title">Student results</h2>
+        <span>Average of 3 scores · out of 100</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Student</th>
+              <th scope="col">Score 1</th>
+              <th scope="col">Score 2</th>
+              <th scope="col">Score 3</th>
+              <th scope="col">Average</th>
+            </tr>
+          </thead>
+          <tbody id="student-results"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>Scores and averages are calculated in your browser for this preview.</span>
+      <a href="students.json" download>Download students.json</a>
+    </footer>
+  </main>
+
+  <script>
+    const sampleStudents = [
+      { name: 'Aiko Tanaka', scores: [88, 92, 85] },
+      { name: 'Benjamin Lee', scores: [76, 84, 80] },
+      { name: 'Chloe Nguyen', scores: [95, 91, 98] },
+      { name: 'Daniel Kim', scores: [70, 78, 82] },
+      { name: 'Emma Chen', scores: [89, 86, 93] }
+    ];
+
+    const resultBody = document.getElementById('student-results');
+    const statusMessage = document.getElementById('status');
+    const average = (scores) => scores.reduce((total, score) => total + score, 0) / scores.length;
+
+    function validateStudents(students) {
+      if (!Array.isArray(students) || students.length === 0) {
+        throw new Error('The JSON file must contain a non-empty array of students.');
+      }
+
+      students.forEach((student, index) => {
+        if (!student || typeof student.name !== 'string' || !student.name.trim()) {
+          throw new Error(`Student ${index + 1} needs a name.`);
+        }
+        if (
+          !Array.isArray(student.scores) ||
+          student.scores.length !== 3 ||
+          student.scores.some((score) => !Number.isFinite(score) || score < 0 || score > 100)
+        ) {
+          throw new Error(`Student ${index + 1} needs exactly three scores from 0 to 100.`);
+        }
+      });
+
+      return students;
+    }
+
+    function createCell(text, className) {
+      const cell = document.createElement('td');
+      cell.textContent = text;
+      if (className) cell.className = className;
+      return cell;
+    }
+
+    function renderStudents(students, message) {
+      const ranked = students.map((student) => ({
+        student,
+        average: average(student.scores)
+      }));
+      const classAverage = ranked.reduce((total, row) => total + row.average, 0) / ranked.length;
+      const topStudent = ranked.reduce((top, row) => row.average > top.average ? row : top);
+
+      resultBody.replaceChildren();
+      ranked.forEach(({ student, average: studentAverage }) => {
+        const row = document.createElement('tr');
+        row.appendChild(createCell(student.name.trim(), 'student-name'));
+        student.scores.forEach((score) => row.appendChild(createCell(String(score))));
+
+        const averageCell = document.createElement('td');
+        averageCell.className = 'average';
+        averageCell.textContent = `${studentAverage.toFixed(2)}%`;
+        const track = document.createElement('div');
+        track.className = 'score-track';
+        track.setAttribute('aria-label', `Average ${studentAverage.toFixed(2)} percent`);
+        const fill = document.createElement('div');
+        fill.className = 'score-fill';
+        fill.style.width = `${studentAverage}%`;
+        track.appendChild(fill);
+        averageCell.appendChild(track);
+        row.appendChild(averageCell);
+        resultBody.appendChild(row);
+      });
+
+      document.getElementById('student-count').textContent = String(students.length);
+      document.getElementById('class-average').textContent = `${classAverage.toFixed(2)}%`;
+      document.getElementById('top-student').textContent = topStudent.student.name.trim();
+      statusMessage.className = 'status';
+      statusMessage.textContent = message;
+    }
+
+    document.getElementById('students-file').addEventListener('change', async (event) => {
+      const [file] = event.target.files;
+      if (!file) return;
+
+      try {
+        const students = validateStudents(JSON.parse(await file.text()));
+        renderStudents(students, `Loaded ${students.length} student${students.length === 1 ? '' : 's'} from ${file.name}.`);
+      } catch (error) {
+        statusMessage.className = 'status error';
+        statusMessage.textContent = error.message;
+      }
+    });
+
+    document.getElementById('reset-demo').addEventListener('click', () => {
+      renderStudents(sampleStudents, 'Showing the five sample students.');
+      document.getElementById('students-file').value = '';
+    });
+
+    renderStudents(sampleStudents, 'Showing the five sample students. Choose students.json to load the file.');
+  </script>
+</body>
+</html>
