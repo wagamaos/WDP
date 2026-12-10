@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Week 14_1 Homework — GitHub-Powered Portfolio</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.6 system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #f4f7fb;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --accent: #d97706;
+      --border: #dbe4f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 36px 20px;
+      background: radial-gradient(ellipse at 18% 0%, #ccfbf1, transparent 38rem), #f4f7fb;
+    }
+    main { width: min(1060px, 100%); margin: auto; }
+    header { margin-bottom: 24px; text-align: center; }
+    .eyebrow { margin: 0; color: var(--primary); font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; color: #0f172a; font-size: clamp(1.85rem, 5vw, 2.8rem); line-height: 1.15; }
+    header p.lead { margin: 6px auto 0; max-width: 720px; color: #475569; }
+
+    .deploy-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .btn-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-weight: 750;
+      font-size: .92rem;
+      text-decoration: none;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .btn-link:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; color: #0f172a; border: 1.5px solid #cbd5e1; }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+    .checklist-card {
+      margin-bottom: 22px;
+      padding: 18px 22px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+    .checklist-card h2 { margin: 0 0 10px; font-size: 1rem; color: #0f172a; }
+    .req-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 8px 14px;
+      font-size: .88rem;
+      color: #475569;
+    }
+    .req-item { display: flex; align-items: center; gap: 6px; }
+    .check { color: #16a34a; font-weight: 800; }
+
+    /* Portfolio App Panels */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .panel {
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .panel-header h2 { margin: 0; font-size: 1.25rem; color: #0f172a; }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #ccfbf1;
+      color: var(--primary);
+      font-size: .75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    /* About Profile */
+    .profile-card {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 18px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .profile-avatar {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 3px solid var(--primary);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .profile-info h3 { margin: 0; font-size: 1.2rem; color: #0f172a; }
+    .profile-bio { margin: 4px 0 10px; color: #475569; font-size: .92rem; }
+    .stats-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stat-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      font-size: .84rem;
+      color: #334155;
+    }
+    .stat-pill strong { color: var(--primary); }
+
+    /* Filter & Repos */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+    .filter-btn {
+      padding: 6px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      background: #fff;
+      color: #334155;
+      font-size: .85rem;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .filter-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .filter-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .repo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .repo-card {
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      background: #f8fafc;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .repo-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .repo-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .repo-lang {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: .75rem;
+      font-weight: 800;
+    }
+    .repo-card h3 { margin: 0 0 6px; font-size: 1.05rem; color: #0f172a; word-break: break-word; }
+    .repo-card p { margin: 0 0 12px; color: #64748b; font-size: .86rem; flex: 1; }
+    .repo-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-sm {
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: .84rem;
+      font-weight: 700;
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+    }
+    .btn-sm:hover { background: var(--primary-hover); }
+    .btn-sm.sec { background: #fff; color: #334155; border-color: #cbd5e1; }
+    .btn-sm.sec:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* Detail view */
+    .detail-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .route-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      font-family: ui-monospace, monospace;
+      font-size: .84rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .commit-list {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .commit-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .commit-msg { font-weight: 700; color: #0f172a; display: block; }
+    .commit-meta { font-size: .8rem; color: #64748b; }
+    .commit-sha {
+      font-family: ui-monospace, monospace;
+      font-size: .8rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: #fff;
+      padding: 3px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+    .state-msg { color: var(--primary); font-weight: 700; }
+    .error-msg {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-weight: 700;
+    }
+
+    @media (max-width: 640px) {
+      .profile-card { flex-direction: column; align-items: flex-start; }
+      .commit-item { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Week 14_1 · Homework</p>
+      <h1>GitHub-Powered Portfolio</h1>
+      <p class="lead">Upgraded portfolio powered by <code>src/hooks/useFetch.js</code>, live GitHub profile data, language filtering, and repository detail views with recent commits.</p>
+      <div class="deploy-links">
+        <a class="btn-link btn-primary" href="https://wagamaos.github.io/portfolio/" target="_blank" rel="noopener noreferrer">
+          Open Live GitHub Pages Site ↗
+        </a>
+        <a class="btn-link btn-outline" href="https://github.com/wagamaos/portfolio" target="_blank" rel="noopener noreferrer">
+          View Portfolio Repo ↗
+        </a>
+      </div>
+    </header>
+
+    <section class="checklist-card">
+      <h2>Homework Requirements Checklist</h2>
+      <div class="req-grid">
+        <div class="req-item"><span class="check">✓</span> <strong>Deploy your portfolio</strong> — Live on GitHub Pages</div>
+        <div class="req-item"><span class="check">✓</span> <strong>useFetch hook</strong> — <code>src/hooks/useFetch.js</code></div>
+        <div class="req-item"><span class="check">✓</span> <strong>Projects page</strong> — List repos + filter by language</div>
+        <div class="req-item"><span class="check">✓</span> <strong>Detail page</strong> — <code>/projects/:name</code> + last 3 commits</div>
+        <div class="req-item"><span class="check">✓</span> <strong>About page</strong> — Avatar, bio &amp; followers from API</div>
+      </div>
+    </section>
+
+    <div id="root"></div>
+  </main>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    const GITHUB_USER = 'wagamaos';
+
+    // src/hooks/useFetch.js
+    function useFetch(url) {
+      const [data, setData] = useState(null);
+      const [loading, setLoading] = useState(Boolean(url));
+      const [error, setError] = useState(null);
+
+      useEffect(() => {
+        if (!url) {
+          setData(null);
+          setLoading(false);
+          setError(null);
+          return;
+        }
+        const controller = new AbortController();
+        setLoading(true);
+        setError(null);
+
+        fetch(url, { signal: controller.signal })
+          .then(res => {
+            if (!res.ok) throw new Error(`${res.status}: ${res.statusText || 'Request failed'}`);
+            return res.json();
+          })
+          .then(json => {
+            setData(json);
+            setLoading(false);
+          })
+          .catch(err => {
+            if (err.name !== 'AbortError') {
+              setError(err.message);
+              setLoading(false);
+            }
+          });
+
+        return () => controller.abort();
+      }, [url]);
+
+      return { data, loading, error };
+    }
+
+    function AboutSection() {
+      const { data: user, loading, error } = useFetch(`https://api.github.com/users/${GITHUB_USER}`);
+
+      return (
+        <section className="panel">
+          <div className="panel-header">
+            <h2>About Page — GitHub Profile</h2>
+            <span className="badge">useFetch Profile</span>
+          </div>
+          {loading && <p className="state-msg">⏳ Fetching profile…</p>}
+          {error && <p className="error-msg">⚠️ Error: {error}</p>}
+          {user && !loading && !error && (
+            <div className="profile-card">
+              <img className="profile-avatar" src={user.avatar_url} alt={user.login} />
+              <div className="profile-info">
+                <h3>{user.name || user.login} (@{user.login})</h3>
+                <p className="profile-bio">
+                  {user.bio || 'Cybersecurity student and web developer building interactive projects.'}
+                </p>
+                <div className="stats-row">
+                  <span className="stat-pill"><strong>{user.followers ?? 0}</strong> Followers</span>
+                  <span className="stat-pill"><strong>{user.following ?? 0}</strong> Following</span>
+                  <span className="stat-pill"><strong>{user.public_repos ?? 0}</strong> Public Repos</span>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    function DetailPage({ name, onBack }) {
+      const { data: repo, loading: repoLoading, error: repoError } = useFetch(
+        `https://api.github.com/repos/${GITHUB_USER}/${encodeURIComponent(name)}`
+      );
+      const { data: commits, loading: commitsLoading, error: commitsError } = useFetch(
+        `https://api.github.com/repos/${GITHUB_USER}/${encodeURIComponent(name)}/commits?per_page=3`
+      );
+
+      return (
+        <section className="panel">
+          <div className="detail-topbar">
+            <button type="button" className="btn-sm sec" onClick={onBack}>← Back to Projects</button>
+            <span className="route-pill">/projects/{name}</span>
+          </div>
+
+          {repoLoading && <p className="state-msg">⏳ Loading repository info…</p>}
+          {repoError && <p className="error-msg">⚠️ {repoError}</p>}
+
+          {repo && !repoLoading && !repoError && (
+            <div>
+              <h2 style={{ margin: '0 0 6px' }}>{repo.full_name}</h2>
+              <p style={{ margin: '0 0 14px', color: '#475569' }}>
+                {repo.description || 'No description provided.'}
+              </p>
+              <div className="stats-row" style={{ marginBottom: 18 }}>
+                <span className="stat-pill">Language: <strong>{repo.language || 'Mixed'}</strong></span>
+                <span className="stat-pill">★ <strong>{repo.stargazers_count ?? 0}</strong> Stars</span>
+                <span className="stat-pill">⑂ <strong>{repo.forks_count ?? 0}</strong> Forks</span>
+                <span className="stat-pill">Branch: <strong>{repo.default_branch}</strong></span>
+              </div>
+
+              <h3 style={{ margin: '0 0 8px', fontSize: '1.05rem' }}>Last 3 Commits</h3>
+              {commitsLoading && <p className="state-msg">⏳ Loading commits…</p>}
+              {commitsError && <p className="error-msg">⚠️ {commitsError}</p>}
+              {Array.isArray(commits) && !commitsLoading && !commitsError && (
+                <ul className="commit-list">
+                  {commits.slice(0, 3).map(c => (
+                    <li key={c.sha} className="commit-item">
+                      <div>
+                        <span className="commit-msg">{c.commit.message.split('\n')[0]}</span>
+                        <span className="commit-meta">
+                          {c.commit.author?.name || 'Unknown'} · {new Date(c.commit.author?.date).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <a className="commit-sha" href={c.html_url} target="_blank" rel="noopener noreferrer">
+                        {c.sha.slice(0, 7)}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    function ProjectsSection() {
+      const [language, setLanguage] = useState('All');
+      const [selectedRepo, setSelectedRepo] = useState(null);
+      const { data: repos, loading, error } = useFetch(
+        `https://api.github.com/users/${GITHUB_USER}/repos?sort=updated&per_page=30`
+      );
+
+      if (selectedRepo) {
+        return <DetailPage name={selectedRepo} onBack={() => setSelectedRepo(null)} />;
+      }
+
+      const repoList = Array.isArray(repos) ? repos : [];
+      const languages = ['All', ...Array.from(new Set(repoList.map(r => r.language).filter(Boolean)))];
+      const visible = language === 'All' ? repoList : repoList.filter(r => r.language === language);
+
+      return (
+        <section className="panel">
+          <div className="panel-header">
+            <h2>Projects Page — Repositories &amp; Language Filter</h2>
+            <span className="badge">useState + filter</span>
+          </div>
+
+          {loading && <p className="state-msg">⏳ Fetching repositories…</p>}
+          {error && <p className="error-msg">⚠️ Error: {error}</p>}
+
+          {!loading && !error && (
+            <>
+              <div className="toolbar">
+                <div className="filter-bar">
+                  {languages.map(lang => (
+                    <button
+                      key={lang}
+                      type="button"
+                      className={`filter-btn ${language === lang ? 'active' : ''}`}
+                      onClick={() => setLanguage(lang)}
+                    >
+                      {lang}
+                    </button>
+                  ))}
+                </div>
+                <span style={{ fontSize: '.86rem', color: '#64748b', fontWeight: 600 }}>
+                  Showing {visible.length} of {repoList.length} repos
+                </span>
+              </div>
+
+              <div className="repo-grid">
+                {visible.map(repo => (
+                  <article key={repo.id} className="repo-card">
+                    <div className="repo-top">
+                      <span className="repo-lang">{repo.language || 'Other'}</span>
+                      <span style={{ fontSize: '.8rem', color: '#64748b', fontWeight: 700 }}>
+                        ★ {repo.stargazers_count ?? 0}
+                      </span>
+                    </div>
+                    <h3>{repo.name}</h3>
+                    <p>{repo.description || 'Repository by Wang Yi Heng.'}</p>
+                    <div className="repo-actions">
+                      <button type="button" className="btn-sm" onClick={() => setSelectedRepo(repo.name)}>
+                        Detail &amp; Commits →
+                      </button>
+                      <a className="btn-sm sec" href={repo.html_url} target="_blank" rel="noopener noreferrer">
+                        GitHub ↗
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      );
+    }
+
+    function App() {
+      return (
+        <div className="app-shell">
+          <AboutSection />
+          <ProjectsSection />
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
