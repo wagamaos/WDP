@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: wdp-week14-node-server
+    runtime: node
+    plan: free
+    rootDir: "Week 14/14_2/homework"
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/status

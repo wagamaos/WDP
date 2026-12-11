@@ -9,35 +9,45 @@
     :root {
       color-scheme: light;
       font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: #172033;
-      background: #f3f6fb;
-      --muted: #65718a;
-      --line: #e2e8f0;
-      --teal: #0f766e;
-      --teal-dark: #115e59;
+      color: #2d2d2d;
+      background: #fff8f0;
+      --muted: #766b64;
+      --line: #fddcbc;
+      --coral: #ff6f61;
+      --orange: #ff9f43;
+      --yellow: #ffd32a;
     }
     * { box-sizing: border-box; }
     body {
       min-height: 100vh;
       margin: 0;
       padding: 36px 20px;
-      background: radial-gradient(ellipse at 12% 0%, #ccfbf1 0, transparent 34rem), #f3f6fb;
+      background: radial-gradient(ellipse at 12% 0%, #ffecd2 0, transparent 34rem), #fff8f0;
     }
     main { width: min(900px, 100%); margin: 0 auto; }
     nav { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 32px; }
-    nav a { color: var(--teal-dark); font-weight: 750; text-decoration: none; }
-    nav a:hover { text-decoration: underline; }
-    .eyebrow { margin: 0 0 8px; color: var(--teal); font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-    h1 { margin: 0; color: #142033; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
+    nav a {
+      padding: 9px 14px;
+      border: 1px solid #fdd3b1;
+      border-radius: 9px;
+      background: #fff;
+      color: #e65d50;
+      font-weight: 750;
+      text-decoration: none;
+    }
+    nav a:last-child { background: linear-gradient(90deg, var(--coral), var(--orange)); border-color: var(--orange); color: #fff; }
+    nav a:hover { filter: brightness(1.15); }
+    .eyebrow { margin: 0 0 8px; color: #e65d50; font-size: .75rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; color: #2d2d2d; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; }
     .intro { max-width: 650px; margin: 12px 0 26px; color: var(--muted); }
     .server-card {
       padding: clamp(22px, 5vw, 38px);
       border: 1px solid var(--line);
-      border-radius: 20px;
+      border-radius: 22px;
       background: #fff;
-      box-shadow: 0 14px 36px #1720330c;
+      box-shadow: 0 14px 36px #a84a1a12;
     }
-    .card-label { margin: 0 0 8px; color: var(--muted); font-size: .8rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+    .card-label { margin: 0 0 8px; color: #e65d50; font-size: .8rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
     .server-state { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 1.55rem; font-weight: 800; }
     .state-dot { width: 13px; height: 13px; flex: 0 0 auto; border-radius: 50%; background: #94a3b8; }
     .state-dot.online { background: #10b981; box-shadow: 0 0 0 5px #d1fae5; }
@@ -48,25 +58,25 @@
       padding: 10px 17px;
       border: 0;
       border-radius: 10px;
-      background: var(--teal);
+      background: linear-gradient(90deg, var(--coral), var(--orange));
       color: #fff;
       font: inherit;
       font-weight: 750;
       cursor: pointer;
     }
-    .button:hover { background: var(--teal-dark); }
+    .button:hover { background: #ed8250; }
     .button:disabled { cursor: wait; opacity: .7; }
     .endpoint-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
     .endpoint {
       padding: 17px;
-      border: 1px solid var(--line);
+      border: 1px solid #f6e5d6;
       border-radius: 13px;
-      background: #f8fafc;
+      background: #fffaf5;
     }
-    .endpoint code { display: inline-block; margin-bottom: 5px; color: var(--teal-dark); font-weight: 800; }
+    .endpoint code { display: inline-block; margin-bottom: 5px; color: #e65d50; font-weight: 800; }
     .endpoint p { margin: 0; color: var(--muted); font-size: .9rem; }
-    .run-note { margin: 20px 0 0; padding: 15px 17px; border-radius: 12px; background: #eaf5f3; color: #315a59; font-size: .9rem; }
-    .run-note code { padding: 2px 6px; border-radius: 5px; background: #d7ebe7; color: #173c3b; }
+    .run-note { margin: 20px 0 0; padding: 15px 17px; border: 1px solid var(--line); border-radius: 12px; background: #fff3e8; color: #5f5147; font-size: .9rem; }
+    .run-note code { padding: 2px 6px; border-radius: 5px; background: #ffe4ca; color: #8a4b22; }
     @media (max-width: 620px) {
       body { padding: 24px 14px; }
       nav { flex-direction: column; }
@@ -87,7 +97,7 @@
     </header>
 
     <section class="server-card" aria-labelledby="server-status-heading">
-      <p class="card-label" id="server-status-heading">Local server status</p>
+      <p class="card-label" id="server-status-heading">Node.js server status</p>
       <p class="server-state"><span class="state-dot" id="status-dot" aria-hidden="true"></span><span id="status-text">Not checked yet</span></p>
       <p class="detail" id="status-detail" role="status" aria-live="polite">Start the Node.js server, then check its status here.</p>
       <button class="button" id="check-status" type="button">Check server status</button>
@@ -104,7 +114,7 @@
       </div>
     </section>
 
-    <p class="run-note">To start it, open a terminal in the homework folder and run <code>node server.js</code>, then visit <code>http://127.0.0.1:3000</code>.</p>
+    <p class="run-note" id="run-note">To start it locally, open a terminal in the homework folder and run <code>node server.js</code>, then visit <code>http://127.0.0.1:3000</code>. Render can host the public Node.js server.</p>
   </main>
 
   <script>
@@ -113,8 +123,18 @@
     const statusDetail = document.getElementById('status-detail');
     const statusDot = document.getElementById('status-dot');
     const apiBase = location.protocol === 'file:' ? 'http://127.0.0.1:3000' : '';
+    const isGitHubPages = location.hostname.endsWith('github.io');
 
-    statusButton.addEventListener('click', async () => {
+    if (isGitHubPages) {
+      document.getElementById('server-status-heading').textContent = 'Website status';
+      statusText.textContent = 'Website is online';
+      statusDot.className = 'state-dot online';
+      statusDetail.textContent = 'This page is live on GitHub Pages. GitHub Pages cannot run the Node.js API; run node server.js locally or deploy it to a Node.js host.';
+      statusButton.hidden = true;
+    }
+
+    async function checkStatus() {
+      if (isGitHubPages) return;
       statusButton.disabled = true;
       statusText.textContent = 'Checking…';
       statusDot.className = 'state-dot';
@@ -135,7 +155,10 @@
       } finally {
         statusButton.disabled = false;
       }
-    });
+    }
+
+    statusButton.addEventListener('click', checkStatus);
+    if (!isGitHubPages) checkStatus();
   </script>
 </body>
 </html>
