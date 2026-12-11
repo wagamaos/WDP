@@ -3,483 +3,378 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Week 14_1 Challenge — The Three-State Fetch Pattern</title>
+  <meta name="description" content="Week 14-1 React challenge: explore GitHub repositories by username.">
+  <title>Week 14-1 Challenge | GitHub Repository Explorer</title>
   <style>
     :root {
       color-scheme: dark;
-      font: 16px/1.6 system-ui, -apple-system, sans-serif;
-      color: #e2e8f0;
-      background: #0b1324;
-      --accent: #22d3ee;
-      --accent-dark: #0891b2;
-      --panel: #111c33;
-      --border: #253453;
+      font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #d1d5db;
+      background: #090e1b;
+      --green: #39e984;
+      --green-bright: #51f58d;
+      --panel: #0c1d0e;
+      --line: #154827;
+      --muted: #9aa8b7;
     }
     * { box-sizing: border-box; }
     body {
       min-height: 100vh;
       margin: 0;
-      padding: 36px 20px;
-      background: radial-gradient(ellipse at 18% 0%, #0e74903b, transparent 38rem), #0b1324;
+      padding: 30px 22px 48px;
+      background: radial-gradient(ellipse at 50% 0%, #10211b 0, transparent 38rem), #090e1b;
     }
-    main { width: min(1040px, 100%); margin: auto; }
-    header { margin-bottom: 24px; }
+    main { width: min(1200px, 100%); margin: 0 auto; }
+    .page-heading {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 0 0 28px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #123a25;
+      color: var(--green);
+      font-size: clamp(2rem, 5vw, 3rem);
+      line-height: 1.15;
+    }
+    .page-heading span { font-size: .75em; }
+    .challenge-brief {
+      margin-bottom: 26px;
+      padding: clamp(22px, 4vw, 34px);
+      border: 3px dashed #19c765;
+      border-radius: 18px;
+      background: var(--panel);
+      color: var(--green-bright);
+    }
+    .challenge-brief h2 { margin: 0 0 10px; font-size: clamp(1.35rem, 3vw, 1.8rem); }
+    .challenge-brief > p { margin: 8px 0 14px; color: #a7b9cb; }
+    .challenge-brief ol { margin: 0; padding-left: 32px; }
+    .challenge-brief li { margin: 8px 0; padding-left: 2px; font-size: clamp(.98rem, 2vw, 1.2rem); }
+    .challenge-brief code {
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: #1d293b;
+      color: #36e5ba;
+      font: .9em ui-monospace, SFMono-Regular, Menlo, monospace;
+      overflow-wrap: anywhere;
+    }
+    .challenge-brief .bonus { margin: 20px 0 0; color: #a9f7c5; }
+    .explorer {
+      padding: clamp(20px, 4vw, 32px);
+      border: 1px solid #1e3c2b;
+      border-radius: 18px;
+      background: #0d1421;
+      box-shadow: 0 18px 48px #0005;
+    }
+    .explorer-heading { margin-bottom: 20px; }
     .eyebrow {
-      margin: 0;
-      color: var(--accent);
-      font-size: .78rem;
+      margin: 0 0 5px;
+      color: var(--green);
+      font-size: .75rem;
       font-weight: 800;
       letter-spacing: .14em;
       text-transform: uppercase;
     }
-    h1 {
-      margin: 6px 0 0;
-      color: #06b6d4;
-      font-size: clamp(1.85rem, 5vw, 2.75rem);
-      text-decoration: underline;
-      text-decoration-thickness: 3px;
-      text-underline-offset: 6px;
-    }
-    .subtitle {
-      margin: 10px 0 0;
-      color: #94a3b8;
-      font-size: .95rem;
-    }
-
-    /* Slide-inspired diagram + live demo grid */
-    .top-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 18px;
-      margin-bottom: 22px;
-    }
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
-    }
-    .code-block {
-      margin: 0;
-      font: .79rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: #cbd5e1;
-      overflow-x: auto;
-      white-space: pre;
-    }
-    .pattern-title {
-      margin: 0 0 14px;
-      color: #94a3b8;
-      font-size: .85rem;
-      font-weight: 800;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-    }
-    .state-pill {
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-weight: 800;
-      text-align: center;
-      font-size: .92rem;
-      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
-    }
-    .state-pill.dim { opacity: 0.48; }
-    .state-pill.active {
-      opacity: 1;
-      transform: translateY(-2px);
-      box-shadow: 0 0 0 3px #ffffff55;
-    }
-    .pill-loading { background: #ea7824; color: #fff; }
-    .pill-data { background: #1ea668; color: #fff; }
-    .pill-error { background: #e25164; color: #fff; }
-    .arrow-down {
-      text-align: center;
-      color: #38bdf8;
-      font-size: 1.25rem;
-      font-weight: 900;
-      margin: 6px 0;
-    }
-    .branch-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .reset-note {
-      background: #ffffff;
-      color: #1e293b;
-      border-radius: 12px;
-      padding: 14px 16px;
-      font-size: .88rem;
-      line-height: 1.45;
-    }
-    .reset-note strong { display: block; margin-bottom: 4px; color: #0f172a; }
-    .reset-note code {
-      color: #0e7490;
-      font-weight: 700;
-      font-family: ui-monospace, monospace;
-    }
-
-    /* Live Playground */
-    .live-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-    }
-    .live-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .live-header h2 {
-      margin: 0;
-      font-size: 1.2rem;
-      color: #f8fafc;
-    }
-    .controls-form {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    input[type="text"] {
-      flex: 1;
-      min-width: 210px;
-      min-height: 42px;
-      padding: 8px 14px;
-      border: 1.5px solid #334155;
+    .explorer-heading h2 { margin: 0; color: #f0fdf4; font-size: clamp(1.4rem, 3vw, 2rem); }
+    .explorer-heading p { margin: 6px 0 0; color: var(--muted); }
+    .search-form { display: flex; flex-wrap: wrap; gap: 10px; }
+    .search-form input {
+      flex: 1 1 260px;
+      min-width: 0;
+      min-height: 48px;
+      padding: 10px 14px;
+      border: 1px solid #364153;
       border-radius: 9px;
-      background: #0b1324;
+      background: #090e1b;
       color: #f8fafc;
       font: inherit;
     }
-    input[type="text"]:focus-visible {
-      outline: none;
-      border-color: var(--accent);
+    .search-form input:focus-visible, select:focus-visible {
+      outline: 3px solid #39e98477;
+      outline-offset: 2px;
+      border-color: var(--green);
     }
-    button {
-      min-height: 42px;
-      padding: 8px 16px;
-      border: none;
+    .search-form button {
+      min-height: 48px;
+      padding: 10px 20px;
+      border: 0;
       border-radius: 9px;
-      background: #06b6d4;
-      color: #082f49;
+      background: var(--green);
+      color: #052e16;
       font: inherit;
       font-weight: 800;
       cursor: pointer;
-      transition: background 0.15s ease;
     }
-    button:hover { background: #22d3ee; }
-    button.preset {
-      min-height: 34px;
-      padding: 4px 12px;
-      font-size: .84rem;
-      background: #1e293b;
-      color: #cbd5e1;
-      border: 1px solid #334155;
+    .search-form button:hover { background: #74f5a6; }
+    .search-form button:focus-visible, .repo-card:focus-visible {
+      outline: 3px solid #b1f8ca;
+      outline-offset: 3px;
     }
-    button.preset:hover {
-      background: #334155;
-      color: #fff;
-    }
-    button.preset.bad {
-      border-color: #7f1d1d;
-      color: #fca5a5;
-    }
-    .preset-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-      margin-bottom: 18px;
-      font-size: .84rem;
-      color: #94a3b8;
-    }
-
-    /* Three-state render outputs */
-    .spinner-box {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 34px 20px;
+    .search-hint { margin: 8px 0 20px; color: var(--muted); font-size: .85rem; }
+    .spinner-box, .error-box, .empty-state {
+      padding: 22px;
       border-radius: 12px;
-      background: #0f172a;
-      border: 1px dashed #ea782480;
-      color: #fdba74;
-      font-weight: 700;
+      background: #121b2a;
     }
+    .spinner-box { display: flex; align-items: center; gap: 12px; color: #c4f7d5; }
     .spinner {
       width: 22px;
       height: 22px;
-      border: 3px solid #fdba7433;
-      border-top-color: #ea7824;
+      flex: 0 0 auto;
+      border: 3px solid #39e98433;
+      border-top-color: var(--green);
       border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+      animation: spin .8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-
-    .error-box {
-      padding: 18px 20px;
-      border-radius: 12px;
-      background: #450a0a;
-      border: 1px solid #ef444480;
-      color: #fecaca;
-      font-weight: 650;
-    }
-
-    .repo-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 12px;
-    }
-    .repo-card {
-      display: flex;
-      flex-direction: column;
-      padding: 16px;
-      border-radius: 12px;
-      background: #0f172a;
-      border: 1px solid #253453;
-      transition: border-color 0.15s ease;
-    }
-    .repo-card:hover { border-color: #1ea668; }
-    .repo-card h3 {
-      margin: 0 0 6px;
-      font-size: 1rem;
-      word-break: break-word;
-    }
-    .repo-card h3 a {
-      color: #38bdf8;
-      text-decoration: none;
-    }
-    .repo-card h3 a:hover { text-decoration: underline; }
-    .repo-card p {
-      margin: 0 0 12px;
-      color: #94a3b8;
-      font-size: .84rem;
-      flex: 1;
-    }
-    .repo-meta {
+    .error-box { border: 1px solid #9f3d48; color: #fecaca; }
+    .results-toolbar {
       display: flex;
       justify-content: space-between;
-      font-size: .78rem;
-      font-weight: 700;
-      color: #6ee7b7;
-      padding-top: 8px;
-      border-top: 1px solid #1e293b;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 22px 0 14px;
     }
-
-    @media (max-width: 860px) {
-      .top-grid { grid-template-columns: 1fr; }
+    .results-toolbar h3 { margin: 0; color: #f0fdf4; font-size: 1.05rem; }
+    .results-toolbar label { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: .9rem; }
+    select {
+      min-height: 40px;
+      max-width: 220px;
+      padding: 7px 30px 7px 10px;
+      border: 1px solid #364153;
+      border-radius: 8px;
+      background: #090e1b;
+      color: #e2e8f0;
+      font: inherit;
+    }
+    select:disabled { opacity: .6; }
+    .repo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+    .repo-card {
+      display: flex;
+      min-height: 190px;
+      flex-direction: column;
+      padding: 18px;
+      border: 1px solid #293648;
+      border-radius: 13px;
+      background: #111a29;
+      color: inherit;
+      text-decoration: none;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    }
+    .repo-card:hover { transform: translateY(-2px); border-color: #2acb6d; background: #13231b; }
+    .repo-name { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 8px; color: #80f5aa; font-size: 1.05rem; overflow-wrap: anywhere; }
+    .repo-description { flex: 1; margin: 0 0 16px; color: #aab6c5; font-size: .9rem; }
+    .repo-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 11px; border-top: 1px solid #263346; color: #cbd5e1; font-size: .82rem; }
+    .language-tag { color: #8df0ad; font-weight: 750; }
+    .repo-updated { display: block; margin-top: 10px; color: #94a3b8; font-size: .78rem; }
+    .empty-state { color: var(--muted); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    @media (max-width: 600px) {
+      body { padding: 22px 14px 36px; }
+      .page-heading { margin-bottom: 20px; }
+      .challenge-brief { padding: 20px 18px; }
+      .challenge-brief ol { padding-left: 24px; }
+      .search-form button { flex: 1 0 100%; }
+      .results-toolbar label { width: 100%; justify-content: space-between; }
+      select { flex: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
   </style>
 </head>
 <body>
   <main>
-    <header>
-      <p class="eyebrow">Week 14_1 · Challenge (Web Programming K0126_002)</p>
-      <h1>The Three-State Fetch Pattern</h1>
-      <p class="subtitle">Managing <code>loading</code>, <code>error</code>, and <code>repos</code> data states cleanly with <code>AbortController</code> cleanup and top-of-effect resets.</p>
-    </header>
+    <h1 class="page-heading"><span aria-hidden="true">⌨️</span> Practice Challenge</h1>
 
-    <div id="root"></div>
+    <section class="challenge-brief" aria-labelledby="challenge-title">
+      <h2 id="challenge-title"><span aria-hidden="true">🎯</span> GitHub Repository Explorer</h2>
+      <p>Build a React app that:</p>
+      <ol>
+        <li>Has a text input for a GitHub username</li>
+        <li>Fetches <code>https://api.github.com/users/{username}/repos?per_page=10&amp;sort=updated</code></li>
+        <li>Shows a loading spinner while fetching</li>
+        <li>Displays repository cards with name, description, stars, language, and last updated</li>
+        <li>Shows an error message for invalid usernames (404)</li>
+        <li>Allows clicking a repository card to open it on GitHub (<code>html_url</code>)</li>
+      </ol>
+      <p class="bonus"><strong>Bonus:</strong> Filter repositories by programming language.</p>
+    </section>
+
+    <section class="explorer" aria-labelledby="explorer-title">
+      <div id="root"></div>
+    </section>
   </main>
 
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
   <script type="text/babel">
-    const { useState, useEffect } = React;
+    const { useEffect, useState } = React;
 
     function Spinner() {
       return (
         <div className="spinner-box" role="status" aria-live="polite">
           <span className="spinner" aria-hidden="true" />
-          <span>&lt;Spinner /&gt; — Fetching repositories…</span>
+          <span>Fetching repositories…</span>
         </div>
       );
     }
 
     function ErrorMessage({ message }) {
-      return (
-        <div className="error-box" role="alert">
-          <strong>&lt;ErrorMessage /&gt;:</strong> {message}
-        </div>
-      );
+      return <div className="error-box" role="alert">{message}</div>;
     }
 
-    function RepoGrid({ repos }) {
+    function RepositoryGrid({ repos, username }) {
       if (repos.length === 0) {
-        return <p style={{ color: '#94a3b8' }}>No public repositories found.</p>;
+        return <p className="empty-state">No repositories match this language filter.</p>;
       }
 
       return (
         <div className="repo-grid">
-          {repos.slice(0, 12).map(repo => (
-            <article key={repo.id} className="repo-card">
-              <h3>
-                <a href={repo.html_url} target="_blank" rel="noopener noreferrer">
-                  {repo.name} ↗
-                </a>
-              </h3>
-              <p>{repo.description || 'No description provided.'}</p>
+          {repos.map(repo => (
+            <a
+              className="repo-card"
+              href={repo.html_url}
+              key={repo.id}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open ${repo.full_name || `${username}/${repo.name}`} on GitHub`}
+            >
+              <h4 className="repo-name">
+                <span>{repo.name}</span>
+                <span aria-hidden="true">↗</span>
+              </h4>
+              <p className="repo-description">{repo.description || 'No description provided.'}</p>
               <div className="repo-meta">
-                <span>{repo.language || 'Other'}</span>
-                <span>★ {repo.stargazers_count}</span>
+                <span className="language-tag">{repo.language || 'Other'}</span>
+                <span aria-label={`${repo.stargazers_count.toLocaleString()} stars`}>
+                  <span aria-hidden="true">⭐</span> {repo.stargazers_count.toLocaleString()}
+                </span>
               </div>
-            </article>
+              <time className="repo-updated" dateTime={repo.updated_at}>
+                Updated {new Date(repo.updated_at).toLocaleDateString()}
+              </time>
+            </a>
           ))}
         </div>
       );
     }
 
-    function ProjectList({ username, onStateChange }) {
-      const [repos, setRepos]     = useState([]);
+    function App() {
+      const [input, setInput] = useState('wagamaos');
+      const [request, setRequest] = useState({ username: 'wagamaos', version: 0 });
+      const [repos, setRepos] = useState([]);
       const [loading, setLoading] = useState(true);
-      const [error, setError]     = useState(null);
+      const [loaded, setLoaded] = useState(false);
+      const [error, setError] = useState('');
+      const [language, setLanguage] = useState('all');
 
       useEffect(() => {
         const controller = new AbortController();
+        const username = request.username;
         setLoading(true);
-        setError(null); // reset before each fetch
-        onStateChange('loading');
+        setLoaded(false);
+        setError('');
+        setRepos([]);
+        setLanguage('all');
 
-        fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated`, {
-          signal: controller.signal
-        })
-          .then(res => {
-            if (!res.ok) throw new Error(`${res.status}: ${res.statusText || 'Request failed'}`);
-            return res.json();
-          })
-          .then(data => {
-            setRepos(data);
-            setLoading(false);
-            onStateChange('data');
-          })
-          .catch(err => {
-            if (err.name !== 'AbortError') {
-              setError(err.message);
-              setLoading(false);
-              onStateChange('error');
+        if (!username) {
+          setLoading(false);
+          setError('Enter a GitHub username to search.');
+          return () => controller.abort();
+        }
+
+        async function fetchRepositories() {
+          try {
+            const response = await fetch(
+              `https://api.github.com/users/${encodeURIComponent(username)}/repos?per_page=10&sort=updated`,
+              { signal: controller.signal }
+            );
+            if (response.status === 404) {
+              throw new Error(`GitHub user "${username}" was not found (404). Check the username and try again.`);
             }
-          });
+            if (response.status === 403) {
+              throw new Error('GitHub API rate limit reached. Please wait a little and try again.');
+            }
+            if (!response.ok) {
+              throw new Error(`GitHub request failed (${response.status}). Please try again.`);
+            }
 
-        return () => controller.abort(); // cleanup
-      }, [username]);
+            const data = await response.json();
+            if (!Array.isArray(data)) throw new Error('GitHub returned an unexpected repository list.');
+            if (!controller.signal.aborted) {
+              setRepos(data);
+              setLoaded(true);
+            }
+          } catch (fetchError) {
+            if (fetchError.name !== 'AbortError' && !controller.signal.aborted) {
+              setError(fetchError.message || 'Could not load repositories. Check your connection and try again.');
+            }
+          } finally {
+            if (!controller.signal.aborted) setLoading(false);
+          }
+        }
 
-      if (loading) return <Spinner />;
-      if (error)   return <ErrorMessage message={error} />;
-      return <RepoGrid repos={repos} />;
-    }
+        fetchRepositories();
+        return () => controller.abort();
+      }, [request]);
 
-    function App() {
-      const [input, setInput] = useState('wagamaos');
-      const [username, setUsername] = useState('wagamaos');
-      const [phase, setPhase] = useState('loading');
+      const languages = [...new Set(repos.map(repo => repo.language || 'Other'))].sort();
+      const visibleRepos = language === 'all'
+        ? repos
+        : repos.filter(repo => (repo.language || 'Other') === language);
 
-      function handleSubmit(e) {
-        e.preventDefault();
-        if (!input.trim()) return;
-        setUsername(input.trim());
-      }
-
-      function selectPreset(user) {
-        setInput(user);
-        setUsername(user);
+      function handleSubmit(event) {
+        event.preventDefault();
+        const username = input.trim();
+        setRequest(current => ({ username, version: current.version + 1 }));
       }
 
       return (
-        <div>
-          {/* Reference Slide Panel */}
-          <div className="top-grid">
-            <div className="panel">
-              <pre className="code-block"><code>{`function ProjectList({ username }) {
-  const [repos,   setRepos]   = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error,   setError]   = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);  // reset before each fetch
-    fetch(\`https://api.github.com/users/\${username}/repos\`,
-      { signal: controller.signal })
-      .then(res => {
-        if (!res.ok) throw new Error(\`\${res.status}: \${res.statusText}\`);
-        return res.json();
-      })
-      .then(data => { setRepos(data); setLoading(false); })
-      .catch(err => {
-        if (err.name !== 'AbortError') {
-          setError(err.message); setLoading(false);
-        }
-      });
-    return () => controller.abort(); // cleanup
-  }, [username]);
-  if (loading) return <Spinner />;
-  if (error)   return <ErrorMessage message={error} />;
-  return <RepoGrid repos={repos} />;
-}`}</code></pre>
-            </div>
-
-            <div className="panel">
-              <p className="pattern-title">Three-State Pattern (Live State)</p>
-              <div className={`state-pill pill-loading ${phase === 'loading' ? 'active' : 'dim'}`}>
-                loading → &lt;Spinner /&gt;
-              </div>
-              <div className="arrow-down">↓</div>
-              <div className="branch-row">
-                <div className={`state-pill pill-data ${phase === 'data' ? 'active' : 'dim'}`}>
-                  data → &lt;RepoGrid /&gt;
-                </div>
-                <div className={`state-pill pill-error ${phase === 'error' ? 'active' : 'dim'}`}>
-                  error → &lt;ErrorMessage /&gt;
-                </div>
-              </div>
-              <div className="reset-note">
-                <strong>Reset at the top of the effect</strong>
-                <code>setLoading(true); setError(null);</code>: otherwise an old error sticks around when <code>username</code> changes.
-              </div>
-            </div>
+        <>
+          <div className="explorer-heading">
+            <p className="eyebrow">Week 14_1 · React Challenge</p>
+            <h2 id="explorer-title">Explore GitHub repositories</h2>
+            <p>Search a public GitHub account and browse its ten most recently updated repositories.</p>
           </div>
+          <form className="search-form" onSubmit={handleSubmit}>
+            <label className="sr-only" htmlFor="github-username">GitHub username</label>
+            <input
+              id="github-username"
+              type="text"
+              autoComplete="username"
+              value={input}
+              onChange={event => setInput(event.target.value)}
+              placeholder="Enter a GitHub username"
+            />
+            <button type="submit">{loading ? 'Fetch again' : 'Find repositories'}</button>
+          </form>
+          <p className="search-hint">Results are public repositories, ordered by most recently updated.</p>
 
-          {/* Live Demo */}
-          <section className="live-card">
-            <div className="live-header">
-              <h2>▶ Run it live: <code>&lt;ProjectList username="{username}" /&gt;</code></h2>
-            </div>
-
-            <form className="controls-form" onSubmit={handleSubmit}>
-              <input
-                type="text"
-                value={input}
-                onChange={e => setInput(e.target.value)}
-                placeholder="Enter a GitHub username…"
-                aria-label="GitHub username"
-              />
-              <button type="submit">Fetch Repos</button>
-            </form>
-
-            <div className="preset-row">
-              <span>Quick test:</span>
-              <button type="button" className="preset" onClick={() => selectPreset('wagamaos')}>
-                wagamaos
-              </button>
-              <button type="button" className="preset" onClick={() => selectPreset('facebook')}>
-                facebook
-              </button>
-              <button type="button" className="preset bad" onClick={() => selectPreset('user-does-not-exist-999999')}>
-                Trigger 404 Error
-              </button>
-            </div>
-
-            <ProjectList username={username} onStateChange={setPhase} />
-          </section>
-        </div>
+          {loading && <Spinner />}
+          {!loading && error && <ErrorMessage message={error} />}
+          {!loading && loaded && (
+            <>
+              <div className="results-toolbar">
+                <h3>{visibleRepos.length} of {repos.length} repositories</h3>
+                <label htmlFor="language-filter">
+                  Language
+                  <select
+                    id="language-filter"
+                    value={language}
+                    onChange={event => setLanguage(event.target.value)}
+                    disabled={languages.length === 0}
+                  >
+                    <option value="all">All languages</option>
+                    {languages.map(item => <option value={item} key={item}>{item}</option>)}
+                  </select>
+                </label>
+              </div>
+              <RepositoryGrid repos={visibleRepos} username={request.username} />
+            </>
+          )}
+        </>
       );
     }
 

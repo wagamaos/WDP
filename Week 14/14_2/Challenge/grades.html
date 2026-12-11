@@ -89,10 +89,51 @@
     th { color: var(--muted); font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
     td { font-size: .92rem; }
     tbody tr:last-child td { border-bottom: 0; }
-    .student-name { font-weight: 750; }
+    .edit-input {
+      min-height: 38px;
+      padding: 6px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      color: #172033;
+      font: inherit;
+    }
+    .edit-input:focus { border-color: var(--teal); outline: 3px solid #99f6e466; }
+    .edit-input[aria-invalid="true"] { border-color: #b42318; background: #fff7f7; }
+    .student-name-input { width: 170px; font-weight: 700; }
+    .score-input { width: 76px; }
     .average { color: var(--teal-dark); font-weight: 800; }
     .score-track { width: 100px; height: 7px; margin-top: 5px; overflow: hidden; border-radius: 99px; background: #e6f4f1; }
     .score-fill { height: 100%; border-radius: inherit; background: #14b8a6; }
+    .remove-button {
+      min-height: 36px;
+      padding: 6px 10px;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      background: #fff;
+      color: #b42318;
+      font: inherit;
+      font-size: .85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .remove-button:hover { background: #fef2f2; }
+    .remove-button:disabled { cursor: not-allowed; opacity: .5; }
+    .add-student {
+      display: flex;
+      align-items: end;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 0 0 18px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+    }
+    .add-student h2 { flex: 0 0 100%; margin: 0; font-size: 1rem; }
+    .field { display: grid; gap: 5px; color: var(--muted); font-size: .8rem; font-weight: 650; }
+    .field .edit-input { width: 120px; }
+    .field.name-field .edit-input { width: 190px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
     footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 20px; color: var(--muted); font-size: .85rem; }
     footer a { color: var(--teal-dark); font-weight: 700; }
     @media (max-width: 650px) {
@@ -104,6 +145,7 @@
       .actions { width: 100%; }
       .button, .file-button { flex: 1; }
       th, td { padding: 12px; }
+      .add-student .button { flex: 1 0 100%; }
       footer { flex-direction: column; }
     }
   </style>
@@ -122,14 +164,32 @@
     </header>
 
     <section class="toolbar" aria-label="Student data controls">
-      <p>Use the included <strong>students.json</strong> file or choose another JSON file with the same format.</p>
+      <p>Load <strong>students.json</strong> or another JSON file, then edit records directly in the table.</p>
       <div class="actions">
         <input class="file-input" id="students-file" type="file" accept=".json,application/json">
         <label class="file-button" for="students-file">Choose JSON file</label>
         <button class="button secondary" id="reset-demo" type="button">Load sample students</button>
+        <button class="button" id="export-students" type="button">Download edited JSON</button>
       </div>
     </section>
     <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <form class="add-student" id="add-student-form">
+      <h2>Add a student</h2>
+      <label class="field name-field">Name
+        <input class="edit-input" name="name" type="text" maxlength="100" required>
+      </label>
+      <label class="field">Score 1
+        <input class="edit-input" name="score1" type="number" min="0" max="100" step="any" required>
+      </label>
+      <label class="field">Score 2
+        <input class="edit-input" name="score2" type="number" min="0" max="100" step="any" required>
+      </label>
+      <label class="field">Score 3
+        <input class="edit-input" name="score3" type="number" min="0" max="100" step="any" required>
+      </label>
+      <button class="button" type="submit">Add student</button>
+    </form>
 
     <section class="summary" aria-label="Class summary">
       <article class="summary-card">
@@ -160,6 +220,7 @@
               <th scope="col">Score 2</th>
               <th scope="col">Score 3</th>
               <th scope="col">Average</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
             </tr>
           </thead>
           <tbody id="student-results"></tbody>
@@ -168,8 +229,7 @@
     </section>
 
     <footer>
-      <span>Scores and averages are calculated in your browser for this preview.</span>
-      <a href="students.json" download>Download students.json</a>
+      <span>Changes are kept in this browser session. Download edited JSON to save a copy.</span>
     </footer>
   </main>
 
@@ -182,6 +242,8 @@
       { name: 'Emma Chen', scores: [89, 86, 93] }
     ];
 
+    let students = sampleStudents.map((student) => ({ name: student.name, scores: [...student.scores] }));
+    let hasInvalidEdits = false;
     const resultBody = document.getElementById('student-results');
     const statusMessage = document.getElementById('status');
     const average = (scores) => scores.reduce((total, score) => total + score, 0) / scores.length;
@@ -207,47 +269,144 @@
       return students;
     }
 
-    function createCell(text, className) {
-      const cell = document.createElement('td');
-      cell.textContent = text;
-      if (className) cell.className = className;
-      return cell;
+    function setStatus(message, isError) {
+      statusMessage.className = isError ? 'status error' : 'status';
+      statusMessage.textContent = message;
     }
 
-    function renderStudents(students, message) {
-      const ranked = students.map((student) => ({
-        student,
-        average: average(student.scores)
-      }));
+    function makeScoreInput(value, scoreIndex) {
+      const input = document.createElement('input');
+      input.className = 'edit-input score-input';
+      input.type = 'number';
+      input.min = '0';
+      input.max = '100';
+      input.step = 'any';
+      input.required = true;
+      input.value = String(value);
+      input.dataset.field = 'score';
+      input.setAttribute('aria-label', `Score ${scoreIndex + 1}`);
+      return input;
+    }
+
+    function updateSummaryValues(ranked, classAverage, topStudent) {
+      ranked.forEach(({ average: studentAverage }, index) => {
+        const averageCell = resultBody.rows[index].querySelector('.average');
+        averageCell.querySelector('.average-value').textContent = `${studentAverage.toFixed(2)}%`;
+        averageCell.querySelector('.score-fill').style.width = `${studentAverage}%`;
+        averageCell.querySelector('.score-track').setAttribute('aria-label', `Average ${studentAverage.toFixed(2)} percent`);
+      });
+      document.getElementById('student-count').textContent = String(students.length);
+      document.getElementById('class-average').textContent = `${classAverage.toFixed(2)}%`;
+      document.getElementById('top-student').textContent = topStudent.student.name.trim();
+    }
+
+    function renderStudents(nextStudents, message) {
+      students = nextStudents.map((student) => ({ name: student.name.trim(), scores: [...student.scores] }));
+      const ranked = students.map((student) => ({ student, average: average(student.scores) }));
       const classAverage = ranked.reduce((total, row) => total + row.average, 0) / ranked.length;
       const topStudent = ranked.reduce((top, row) => row.average > top.average ? row : top);
 
       resultBody.replaceChildren();
-      ranked.forEach(({ student, average: studentAverage }) => {
+      ranked.forEach(({ student }, studentIndex) => {
         const row = document.createElement('tr');
-        row.appendChild(createCell(student.name.trim(), 'student-name'));
-        student.scores.forEach((score) => row.appendChild(createCell(String(score))));
+        const nameCell = document.createElement('td');
+        const nameInput = document.createElement('input');
+        nameInput.className = 'edit-input student-name-input';
+        nameInput.type = 'text';
+        nameInput.maxLength = 100;
+        nameInput.required = true;
+        nameInput.value = student.name;
+        nameInput.dataset.field = 'name';
+        nameInput.setAttribute('aria-label', 'Student name');
+        nameCell.appendChild(nameInput);
+        row.appendChild(nameCell);
+
+        student.scores.forEach((score, scoreIndex) => {
+          const scoreCell = document.createElement('td');
+          scoreCell.appendChild(makeScoreInput(score, scoreIndex));
+          row.appendChild(scoreCell);
+        });
 
         const averageCell = document.createElement('td');
         averageCell.className = 'average';
-        averageCell.textContent = `${studentAverage.toFixed(2)}%`;
+        const averageValue = document.createElement('span');
+        averageValue.className = 'average-value';
+        averageCell.appendChild(averageValue);
         const track = document.createElement('div');
         track.className = 'score-track';
-        track.setAttribute('aria-label', `Average ${studentAverage.toFixed(2)} percent`);
         const fill = document.createElement('div');
         fill.className = 'score-fill';
-        fill.style.width = `${studentAverage}%`;
         track.appendChild(fill);
         averageCell.appendChild(track);
         row.appendChild(averageCell);
+
+        const actionCell = document.createElement('td');
+        const removeButton = document.createElement('button');
+        removeButton.className = 'remove-button';
+        removeButton.type = 'button';
+        removeButton.textContent = 'Remove';
+        removeButton.setAttribute('aria-label', `Remove ${student.name}`);
+        removeButton.disabled = students.length === 1;
+        removeButton.addEventListener('click', () => {
+          if (hasInvalidEdits) return;
+          students.splice(studentIndex, 1);
+          renderStudents(students, 'Student removed. Download edited JSON to save a copy.');
+        });
+        actionCell.appendChild(removeButton);
+        row.appendChild(actionCell);
+
+        row.querySelectorAll('.edit-input').forEach((input) => {
+          input.addEventListener('input', updateStudentsFromTable);
+        });
         resultBody.appendChild(row);
       });
 
-      document.getElementById('student-count').textContent = String(students.length);
-      document.getElementById('class-average').textContent = `${classAverage.toFixed(2)}%`;
-      document.getElementById('top-student').textContent = topStudent.student.name.trim();
-      statusMessage.className = 'status';
-      statusMessage.textContent = message;
+      updateSummaryValues(ranked, classAverage, topStudent);
+      hasInvalidEdits = false;
+      document.getElementById('export-students').disabled = false;
+      setStatus(message, false);
+    }
+
+    function updateStudentsFromTable() {
+      const updatedStudents = [...resultBody.rows].map((row) => {
+        const inputs = [...row.querySelectorAll('.edit-input')];
+        return {
+          name: inputs[0].value.trim(),
+          scores: inputs.slice(1).map((input) => input.value === '' ? NaN : Number(input.value))
+        };
+      });
+
+      try {
+        validateStudents(updatedStudents);
+        students = updatedStudents;
+        hasInvalidEdits = false;
+        resultBody.querySelectorAll('.edit-input').forEach((input) => {
+          input.removeAttribute('aria-invalid');
+        });
+        document.getElementById('export-students').disabled = false;
+        document.querySelectorAll('.remove-button').forEach((button) => {
+          button.disabled = students.length === 1;
+        });
+        const ranked = students.map((student) => ({ student, average: average(student.scores) }));
+        const classAverage = ranked.reduce((total, item) => total + item.average, 0) / ranked.length;
+        const topStudent = ranked.reduce((top, item) => item.average > top.average ? item : top);
+        updateSummaryValues(ranked, classAverage, topStudent);
+        setStatus('Edits applied. Download edited JSON to save a copy.', false);
+      } catch (error) {
+        hasInvalidEdits = true;
+        resultBody.querySelectorAll('.edit-input').forEach((input) => {
+          if (!input.checkValidity() || (input.dataset.field === 'name' && !input.value.trim())) {
+            input.setAttribute('aria-invalid', 'true');
+          } else {
+            input.removeAttribute('aria-invalid');
+          }
+        });
+        document.getElementById('export-students').disabled = true;
+        document.querySelectorAll('.remove-button').forEach((button) => {
+          button.disabled = true;
+        });
+        setStatus(`${error.message} Correct the highlighted value before saving.`, true);
+      }
     }
 
     document.getElementById('students-file').addEventListener('change', async (event) => {
@@ -258,14 +417,47 @@
         const students = validateStudents(JSON.parse(await file.text()));
         renderStudents(students, `Loaded ${students.length} student${students.length === 1 ? '' : 's'} from ${file.name}.`);
       } catch (error) {
-        statusMessage.className = 'status error';
-        statusMessage.textContent = error.message;
+        setStatus(error.message, true);
       }
     });
 
     document.getElementById('reset-demo').addEventListener('click', () => {
       renderStudents(sampleStudents, 'Showing the five sample students.');
       document.getElementById('students-file').value = '';
+    });
+
+    document.getElementById('add-student-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (hasInvalidEdits) {
+        setStatus('Correct the invalid student fields before adding another student.', true);
+        return;
+      }
+
+      const form = event.currentTarget;
+      const formData = new FormData(form);
+      const student = {
+        name: String(formData.get('name')).trim(),
+        scores: ['score1', 'score2', 'score3'].map((field) => Number(formData.get(field)))
+      };
+
+      try {
+        validateStudents([...students, student]);
+        renderStudents([...students, student], `${student.name} added. Download edited JSON to save a copy.`);
+        form.reset();
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    });
+
+    document.getElementById('export-students').addEventListener('click', () => {
+      if (hasInvalidEdits) return;
+      const file = new Blob([`${JSON.stringify(students, null, 2)}\n`], { type: 'application/json' });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'students.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
     });
 
     renderStudents(sampleStudents, 'Showing the five sample students. Choose students.json to load the file.');
